@@ -1,0 +1,24 @@
+{
+	"uuid": "14d5779c-74a4-4f53-bf36-7b72cc5229b8",
+	"name": "UltiQuest QBMS",
+	"title": "UltiQuest Question Bank Management System",
+	"assessmentSets": [
+		{
+			"abbreviation": "MAIN",
+			"name": "Main",
+			"heading": "Main",
+			"color": "turquoise2"
+		}
+	],
+	"topics": [
+		{
+			"name": "Default",
+			"color": "gray1",
+			"description": "Topic"
+		}
+	],
+	"tags": [],
+	"options": {
+		"useNewQuestionRenderer": true
+	}
+}

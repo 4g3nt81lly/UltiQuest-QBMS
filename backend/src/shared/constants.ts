@@ -1,0 +1,26 @@
+const Constants = {
+	/* User */
+
+	USER_NAME_MAX_LENGTH: 30,
+	USER_EMAIL_MAX_LENGTH: 50,
+	USER_PASSWORD_MIN_LENGTH: 8,
+
+	/* Question */
+
+	QUESTION_TITLE_MAX_LENGTH: 100,
+
+	/* PLQuestion */
+
+	PLQUESTION_TOPIC_MAX_LENGTH: 50,
+
+	/* QuestionTag */
+
+	QUESTION_TAG_NAME_MAX_LENGTH: 50,
+	QUESTION_TAG_DESCRIPTION_MAX_LENGTH: 200,
+
+	/* Miscellaneous */
+
+	MONGO_DUPLICATE_KEY_ERROR: 11000,
+};
+
+export default Constants;
