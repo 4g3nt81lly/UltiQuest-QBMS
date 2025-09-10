@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { MONGODB_URI } from './shared/environment';
+import { MONGODB_URI } from './shared/Environment';
 
 export async function connectMongoDB() {
 	if (!MONGODB_URI) {

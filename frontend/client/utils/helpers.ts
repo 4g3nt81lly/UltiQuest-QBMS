@@ -1,3 +1,22 @@
+import { Buffer } from 'buffer';
+
+/* SSR Client */
+
+export function getPreloadedState<T = any>(): T | undefined {
+	const encodedState = window.__PRELOADED_STATE__;
+	if (encodedState === undefined) {
+		return undefined;
+	}
+	try {
+		const decodedState = JSON.parse(Buffer.from(encodedState, 'base64').toString('utf8'));
+		delete window.__PRELOADED_STATE__;
+		return decodedState;
+	} catch (error) {
+		console.error(error);
+		return undefined;
+	}
+}
+
 /* Miscellaneous */
 
 export function debugLog(message?: any, ...args: any[]) {

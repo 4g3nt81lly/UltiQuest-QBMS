@@ -1,6 +1,6 @@
 import { Schema, model, type Model, type Types } from 'mongoose';
-import Constants from '~/shared/constants';
-import Patterns from '~/shared/patterns';
+import Constants from '~/shared/Constants';
+import Patterns from '~/shared/Patterns';
 import type { ISendableSchema } from './SchemaTypes';
 
 export interface IUser {

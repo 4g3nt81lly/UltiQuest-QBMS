@@ -4,7 +4,7 @@ import fs from 'fs';
 import { StatusCodes } from 'http-status-codes';
 import { resolve } from 'node:path';
 import type { PageRenderFunctions } from './entry-server.tsx';
-import { __server_dirname, isProduction } from './shared.ts';
+import { __server_dirname, PRODUCTION } from './shared.ts';
 import type { PageRenderConfig } from './types.ts';
 
 const __dist_dirname = resolve(__server_dirname, '../dist');
@@ -139,7 +139,7 @@ export default class Server {
 	}
 
 	public start() {
-		const port = process.env.PORT ?? (isProduction ? 3000 : 5173);
+		const port = process.env.PORT ?? (PRODUCTION ? 3000 : 5173);
 		if (!this.isInitialized) {
 			return setTimeout(this.start.bind(this));
 		}

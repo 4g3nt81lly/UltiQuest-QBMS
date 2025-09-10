@@ -3,7 +3,7 @@ import { StatusCodes } from 'http-status-codes';
 import jwt from 'jsonwebtoken';
 import { InvalidRequestError, UnauthorizedRequestError } from '~/errors/rest';
 import User from '~/schemas/User';
-import { ACCESS_TOKEN_SECRET } from '~/shared/environment';
+import { ACCESS_TOKEN_SECRET } from '~/shared/Environment';
 import type { RouterRequestHandler } from '~/types/rest';
 import type { AuthUserInfo } from '~/types/auth';
 

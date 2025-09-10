@@ -6,7 +6,7 @@ import { Server as SocketIOServer, type Socket } from 'socket.io';
 import { InternalServerError, NotFoundError, ServerError } from './errors/server';
 import routerConfig from './routers/rest.config';
 import socketConfig from './routers/socket.config';
-import { FRONTEND_ORIGIN, PORT } from './shared/environment';
+import { FRONTEND_ORIGIN, PORT } from './shared/Environment';
 import type { IRouter } from './types/rest';
 import type {
 	ISocketError,

@@ -6,8 +6,8 @@ import { CredentialValidationError } from '~/errors/auth';
 import { InvalidRequestError } from '~/errors/rest';
 import { InternalServerError } from '~/errors/server';
 import User, { type IUser } from '~/schemas/User';
-import Constants from '~/shared/constants';
-import { ACCESS_TOKEN_SECRET } from '~/shared/environment';
+import Constants from '~/shared/Constants';
+import { ACCESS_TOKEN_SECRET } from '~/shared/Environment';
 import type { RouterRequestHandler } from '~/types/rest';
 import type { AuthUserInfo } from '~/types/auth';
 

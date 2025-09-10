@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 dotenv.config({ quiet: true });
 
 import App from './app';
-import { ACCESS_TOKEN_SECRET } from './shared/environment';
+import { ACCESS_TOKEN_SECRET } from './shared/Environment';
 
 if (require.main === module) {
 	// Check required environment variables.
