@@ -11,6 +11,7 @@ import type { RouterRequestHandler } from '~/types/rest';
 
 const handleLogin: RouterRequestHandler<
 	{ message: string; token: string } & IUser,
+	{},
 	{ email: string; password: string }
 > = async (request, response) => {
 	const { valid } = validate(request.body, loginPayloadSchema);

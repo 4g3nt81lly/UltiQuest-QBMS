@@ -1,7 +1,10 @@
 import { model, Schema, Types, type Model, type ValidatorProps } from 'mongoose';
 import Constants from '~/shared/Constants';
-import { validateQuestionResultTags } from '~/utils/validation';
-import type { ISendableSchema, ITimestamped, ITimestampedSchema } from './SchemaTypes';
+import { validateQuestionTreeTags } from '~/utils/validation';
+import type { ISendableSchema, ITimestamped, ITimestampedSchema } from '../SchemaTypes';
+import type IQuestionTreeTag from './QuestionTreeTag';
+
+// QuestionSourceType and QuestionContentType should be in sync with question.schema.json
 
 export enum QuestionSourceType {
 	PRAIRIELEARN = 0,
@@ -22,7 +25,7 @@ export interface IQuestion extends ITimestamped {
 	readonly content: string;
 	readonly source: QuestionSourceType;
 	readonly sourceTags: string[];
-	readonly resultTags: string[];
+	readonly treeTags: IQuestionTreeTag[];
 }
 
 export interface IQuestionSchema extends ITimestampedSchema {
@@ -34,7 +37,7 @@ export interface IQuestionSchema extends ITimestampedSchema {
 	content: string;
 	source: QuestionSourceType;
 	sourceTags: string[];
-	resultTags: string[];
+	treeTags: string[];
 }
 
 interface IQuestionSchemaMethods extends ISendableSchema<IQuestion> {}
@@ -106,15 +109,15 @@ const QuestionSchema = new Schema<
 			required: [true, 'A list of source tags is required.'],
 			default: () => [],
 		},
-		resultTags: {
+		treeTags: {
 			type: [String],
-			required: [true, 'A list of result tags is required.'],
+			required: [true, 'A list of tree tags is required.'],
 			validate: {
 				validator(value, props) {
-					return validateQuestionResultTags.call(this, value, props!);
+					return validateQuestionTreeTags.call(this, value, props!);
 				},
 				message(props: ValidatorProps) {
-					return `Invalid result tag objects: ${props.reason!.message}`;
+					return `Invalid tree tag objects: ${props.reason!.message}`;
 				},
 				propsParameter: true,
 			},
@@ -122,6 +125,23 @@ const QuestionSchema = new Schema<
 		},
 	},
 	{
+		methods: {
+			toData(): IQuestion {
+				return {
+					id: this._id.toHexString(),
+					course: this.course.toHexString(),
+					title: this.title,
+					description: this.description,
+					contentType: this.contentType,
+					content: this.content,
+					source: this.source,
+					sourceTags: this.sourceTags,
+					treeTags: this.treeTags.map((treeTag) => ({ root: JSON.parse(treeTag) })),
+					createdAt: this.createdAt,
+					updatedAt: this.updatedAt,
+				};
+			},
+		},
 		timestamps: true,
 		optimisticConcurrency: true,
 	}

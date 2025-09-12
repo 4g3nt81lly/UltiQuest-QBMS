@@ -1,7 +1,7 @@
 {
 	"$schema": "https://json-schema.org/draft-07/schema",
-	"$id": "/v1/tag.schema.json",
-	"title": "Question Tag Tree Node",
+	"$id": "/v1/question-tree-tag.schema.json",
+	"description": "Schema for question tree tag as stringified JSON object",
 	"type": "object",
 	"properties": {
 		"root": {

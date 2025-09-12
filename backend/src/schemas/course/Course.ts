@@ -1,6 +1,6 @@
 import { model, Schema, Types, type Model } from 'mongoose';
 import Constants from '~/shared/Constants';
-import type { ISendableSchema, ITimestampedSchema } from './SchemaTypes';
+import type { ISendableSchema, ITimestampedSchema } from '../SchemaTypes';
 
 export interface ICourse {
 	readonly id: string;

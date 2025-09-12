@@ -1,12 +1,12 @@
 import { validate } from 'jsonschema';
 import type { ValidatorProps } from 'mongoose';
-import tagSchema from '~/schemas/tag.schema.json';
+import questionTreeTagSchema from '~/schemas/question/question-tree-tag.schema.json';
 
 export function isPlainObject(object: any) {
 	return object?.constructor === Object;
 }
 
-export function validateQuestionResultTags(value: any, props: ValidatorProps) {
+export function validateQuestionTreeTags(value: any, props: ValidatorProps) {
 	if (!Array.isArray(value)) {
 		return false;
 	}
@@ -18,7 +18,7 @@ export function validateQuestionResultTags(value: any, props: ValidatorProps) {
 			return false;
 		}
 		try {
-			validate(JSON.parse(tag), tagSchema, { throwFirst: true });
+			validate(JSON.parse(tag), questionTreeTagSchema, { throwFirst: true });
 		} catch (error: any) {
 			props.value = tag;
 			props.reason = error;
