@@ -90,7 +90,7 @@ export default class Server {
 			for (const endpoint of iRouter.endpoints ?? []) {
 				router[endpoint.method](
 					endpoint.path,
-					...(endpoint.middlware ?? []).map(wrapMiddleware),
+					...(endpoint.middleware ?? []).map(wrapMiddleware),
 					wrapEndpointRequestHandler(endpoint.handler)
 				);
 			}

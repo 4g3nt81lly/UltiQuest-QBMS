@@ -9,7 +9,7 @@ export default {
 		{
 			path: '/echo',
 			method: 'get',
-			middlware: [
+			middleware: [
 				(request, response, next) => {
 					console.log('🔊 An echo request was received!');
 					next();

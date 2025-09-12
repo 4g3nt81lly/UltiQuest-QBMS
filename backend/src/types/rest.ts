@@ -14,15 +14,15 @@ export interface RouterConfig {
 export interface IRouter {
 	readonly path: string;
 	readonly middleware?: RouterMiddleware[];
-	readonly endpoints?: IRouterEndpoint<any>[];
+	readonly endpoints?: IRouterEndpoint<any, any>[];
 	readonly subrouters?: IRouter[];
 }
 
-export interface IRouterEndpoint<ResponseType> {
+export interface IRouterEndpoint<ResponseType, RequestBody> {
 	readonly path: string;
 	readonly method: HttpMethods;
-	readonly middlware?: RouterMiddleware[];
-	readonly handler: RouterRequestHandler<ResponseType>;
+	readonly middleware?: RouterMiddleware<void, RequestBody>[];
+	readonly handler: RouterRequestHandler<ResponseType, RequestBody>;
 }
 
 export interface IRouterEndpointResponse<T> {
@@ -37,8 +37,8 @@ export interface IRouterEndpointError {
 
 export type RouterMiddleware<
 	ResponseType = void,
-	Params = Record<string, string>,
 	RequestBody = any,
+	Params = Record<string, string>,
 	RequestQuery = Query,
 	ResponseBody = any,
 	Info extends Record<string, any> = Record<string, any>,
@@ -52,8 +52,8 @@ export type RouterMiddleware<
 
 export type RouterRequestHandler<
 	ResponseType = any,
-	Params = Record<string, string>,
 	RequestBody = any,
+	Params = Record<string, string>,
 	RequestQuery = Query,
 	ResponseBody = any,
 	Info extends Record<string, any> = Record<string, any>,
