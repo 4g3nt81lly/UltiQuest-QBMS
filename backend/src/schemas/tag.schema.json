@@ -1,0 +1,34 @@
+{
+	"$schema": "https://json-schema.org/draft-07/schema",
+	"$id": "/v1/tag.schema.json",
+	"title": "Question Tag Tree Node",
+	"type": "object",
+	"properties": {
+		"root": {
+			"$ref": "#/definitions/node"
+		}
+	},
+	"definitions": {
+		"node": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string",
+					"pattern": "^\\w[\\w ]*$"
+				},
+				"description": {
+					"type": "string",
+					"maxLength": 100
+				},
+				"children": {
+					"type": "array",
+					"items": {
+						"$ref": "#/definitions/node"
+					}
+				}
+			},
+			"required": ["name", "description", "children"],
+			"additionalProperties": false
+		}
+	}
+}
