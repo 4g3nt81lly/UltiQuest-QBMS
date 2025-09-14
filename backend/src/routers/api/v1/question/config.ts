@@ -1,7 +1,8 @@
 import { authenticateRequest } from '~/middleware/auth';
 import type { IRouter } from '~/types/rest';
+import handleCreateQuestion from './create';
+import handleDeleteQuestion from './delete';
 import handleGetQuestion from './get';
-import handleCreateQuestion from './post';
 
 export default {
 	path: '/question',
@@ -13,9 +14,14 @@ export default {
 			handler: handleGetQuestion,
 		},
 		{
-			path: '/:questionId',
+			path: '/create',
 			method: 'post',
 			handler: handleCreateQuestion,
+		},
+		{
+			path: '/:questionId',
+			method: 'delete',
+			handler: handleDeleteQuestion,
 		},
 	],
 } satisfies IRouter as IRouter;
