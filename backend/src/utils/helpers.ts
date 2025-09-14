@@ -8,10 +8,12 @@ import {
 import { isPlainObject } from './validation';
 
 export function sendDataResponse(value: any, response: Response) {
-	if (value === undefined) return;
-
+	if (value === undefined) {
+		response.end();
+		return;
+	}
 	let endpointResponse: IRouterEndpointResponse<any> = {
-		message: 'The operation was successful.',
+		message: 'OK.',
 		data: undefined,
 	};
 	if (isPlainObject(value)) {
@@ -40,20 +42,23 @@ export function sendErrorResponse(error: any, response: Response) {
 		const { error: name, message } = error as any;
 		endpointError = {
 			error: name ?? 'UnknownError',
-			message: message,
+			message,
 		};
 	}
 	response.json(endpointError).end();
 }
 
 export function wrapEndpointRequestHandler(handler: RouterRequestHandler) {
-	return async (request: Request, response: Response) => {
+	return (request: Request, response: Response) => {
 		try {
-			const value = await handler(request, response);
-			if (value === undefined) {
-				return response.end();
+			const result = handler(request, response);
+			if (result instanceof Promise) {
+				result
+					.then((value) => sendDataResponse(value, response))
+					.catch((error) => sendErrorResponse(error, response));
+			} else {
+				sendDataResponse(result, response);
 			}
-			sendDataResponse(value, response);
 		} catch (error) {
 			sendErrorResponse(error, response);
 		}
@@ -61,11 +66,15 @@ export function wrapEndpointRequestHandler(handler: RouterRequestHandler) {
 }
 
 export function wrapMiddleware(middleware: RouterMiddleware<any>) {
-	return async (request: Request, response: Response, next: NextFunction) => {
+	return (request: Request, response: Response, next: NextFunction) => {
 		try {
-			const value = await middleware(request, response, next);
-			if (value !== undefined) {
-				sendDataResponse(value, response);
+			const result = middleware(request, response, next);
+			if (result instanceof Promise) {
+				result
+					.then((value) => sendDataResponse(value, response))
+					.catch((error) => sendErrorResponse(error, response));
+			} else if (result !== undefined) {
+				sendDataResponse(result, response);
 			}
 		} catch (error) {
 			sendErrorResponse(error, response);
