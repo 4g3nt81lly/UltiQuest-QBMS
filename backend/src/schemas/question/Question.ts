@@ -40,7 +40,7 @@ export interface IQuestionSchema extends ITimestampedSchema {
 	treeTags: string[];
 }
 
-interface IQuestionSchemaMethods extends ISendableSchema<IQuestion> {}
+export interface IQuestionSchemaMethods extends ISendableSchema<IQuestion> {}
 
 type QuestionModelType = Model<IQuestionSchema, {}, IQuestionSchemaMethods>;
 

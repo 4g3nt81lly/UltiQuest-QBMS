@@ -16,11 +16,11 @@ export interface IUserSchema {
 	password: string;
 }
 
-interface IUserSchemaMethods extends ISendableSchema<IUser> {}
+export interface IUserSchemaMethods extends ISendableSchema<IUser> {}
 
 type UserModelType = Model<IUserSchema, {}, IUserSchemaMethods>;
 
-export const UserSchema = new Schema<IUserSchema, UserModelType, IUserSchemaMethods>(
+const UserSchema = new Schema<IUserSchema, UserModelType, IUserSchemaMethods>(
 	{
 		name: {
 			type: String,

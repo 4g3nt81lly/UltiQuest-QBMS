@@ -1,12 +1,19 @@
 import { model, Schema, Types, type Model } from 'mongoose';
 import Constants from '~/shared/Constants';
-import type { ISendableSchema, ITimestampedSchema } from '../SchemaTypes';
+import type {
+	IQuestion,
+	IQuestionSchema,
+	IQuestionSchemaMethods,
+} from '../question/Question';
+import type { ISendableSchema, ITimestamped, ITimestampedSchema } from '../SchemaTypes';
+import type { IUser, IUserSchema, IUserSchemaMethods } from '../user/User';
 
-export interface ICourse {
+export interface ICourse extends ITimestamped {
 	readonly id: string;
 	readonly name: string;
 	readonly description: string;
-	readonly users: string[];
+	readonly users: IUser[];
+	readonly questions?: IQuestion[];
 }
 
 export interface ICourseSchema extends ITimestampedSchema {
@@ -16,11 +23,11 @@ export interface ICourseSchema extends ITimestampedSchema {
 	users: Types.ObjectId[];
 }
 
-interface ICourseSchemaVirtuals {
+export interface ICourseSchemaVirtuals {
 	questions: Types.ObjectId[];
 }
 
-interface ICourseSchemaMethods extends ISendableSchema<ICourse> {}
+export interface ICourseSchemaMethods extends ISendableSchema<ICourse> {}
 
 type CourseModelType = Model<
 	ICourseSchema,
@@ -68,7 +75,7 @@ const CourseSchema = new Schema<
 			],
 			required: [true, 'User list is required.'],
 			validate: {
-				validator(value: Types.ObjectId[]) {
+				validator(value: any[]) {
 					return value.length > 0;
 				},
 				message: 'Question user list must not be empty.',
@@ -83,6 +90,31 @@ const CourseSchema = new Schema<
 					foreignField: 'course',
 					localField: '_id',
 				},
+			},
+		},
+		methods: {
+			toData(): ICourse {
+				const courseWithUsers = this.$assertPopulated<{
+					users: (IUserSchema & IUserSchemaMethods)[];
+				}>('users');
+				let course: ICourse = {
+					id: this._id.toHexString(),
+					name: this.name,
+					description: this.description,
+					users: courseWithUsers.users.map((user) => user.toData()),
+					createdAt: this.createdAt,
+					updatedAt: this.updatedAt,
+				};
+				if (this.populated('questions')) {
+					const courseWithQuestions = this.$assertPopulated<{
+						questions: (IQuestionSchema & IQuestionSchemaMethods)[];
+					}>('questions');
+					course = {
+						...course,
+						questions: courseWithQuestions.questions.map((question) => question.toData()),
+					};
+				}
+				return course;
 			},
 		},
 		timestamps: true,
