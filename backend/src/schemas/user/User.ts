@@ -2,11 +2,13 @@ import { Schema, model, type Model, type Types } from 'mongoose';
 import Constants from '~/shared/Constants';
 import Patterns from '~/shared/Patterns';
 import type { ISendableSchema } from '../SchemaTypes';
+import type { ICourse, ICourseSchema, ICourseSchemaMethods } from '../course/Course';
 
 export interface IUser {
 	readonly id: string;
 	readonly name: string;
 	readonly email: string;
+	readonly courses?: ICourse[];
 }
 
 export interface IUserSchema {
@@ -16,11 +18,21 @@ export interface IUserSchema {
 	password: string;
 }
 
+export interface IUserSchemaVirtuals {
+	courses: ICourseSchema[];
+}
+
 export interface IUserSchemaMethods extends ISendableSchema<IUser> {}
 
-type UserModelType = Model<IUserSchema, {}, IUserSchemaMethods>;
+type UserModelType = Model<IUserSchema, {}, IUserSchemaMethods, IUserSchemaVirtuals>;
 
-const UserSchema = new Schema<IUserSchema, UserModelType, IUserSchemaMethods>(
+const UserSchema = new Schema<
+	IUserSchema,
+	UserModelType,
+	IUserSchemaMethods,
+	{},
+	IUserSchemaVirtuals
+>(
 	{
 		name: {
 			type: String,
@@ -52,13 +64,32 @@ const UserSchema = new Schema<IUserSchema, UserModelType, IUserSchemaMethods>(
 		},
 	},
 	{
+		virtuals: {
+			courses: {
+				options: {
+					ref: 'Course',
+					foreignField: 'users',
+					localField: '_id',
+				},
+			},
+		},
 		methods: {
 			toData(): IUser {
-				return {
+				let user: IUser = {
 					id: this._id.toHexString(),
 					name: this.name,
 					email: this.email,
 				};
+				if (this.populated('courses')) {
+					const userWithCourses = this.$assertPopulated<{
+						courses: (ICourseSchema & ICourseSchemaMethods)[];
+					}>('courses');
+					user = {
+						...user,
+						courses: userWithCourses.courses.map((course) => course.toData()),
+					};
+				}
+				return user;
 			},
 		},
 		optimisticConcurrency: true,
