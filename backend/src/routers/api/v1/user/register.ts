@@ -20,7 +20,6 @@ const handleRegister: RouterRequestHandler<
 > = async (request, response) => {
 	const { valid } = validate(request.body, registerPayloadSchema);
 	if (!valid) {
-		response.status(StatusCodes.BAD_REQUEST);
 		throw new InvalidRequestError('Invalid register payload.');
 	}
 	const { username, email, password } = request.body;
@@ -46,7 +45,6 @@ const handleRegister: RouterRequestHandler<
 			response.status(StatusCodes.UNPROCESSABLE_ENTITY);
 			throw new CredentialValidationError('A user with this email already exists.');
 		}
-		response.status(StatusCodes.INTERNAL_SERVER_ERROR);
 		throw new InternalServerError();
 	}
 	const jwtPayload = <AuthUserInfo>{

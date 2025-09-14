@@ -16,7 +16,6 @@ const handleLogin: RouterRequestHandler<
 > = async (request, response) => {
 	const { valid } = validate(request.body, loginPayloadSchema);
 	if (!valid) {
-		response.status(StatusCodes.BAD_REQUEST);
 		throw new InvalidRequestError('Invalid login payload.');
 	}
 	const { email, password } = request.body;
@@ -36,7 +35,6 @@ const handleLogin: RouterRequestHandler<
 			};
 		}
 	}
-	response.status(StatusCodes.UNAUTHORIZED);
 	throw new UnauthorizedRequestError('Incorrect email or password.');
 };
 
