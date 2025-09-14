@@ -24,7 +24,7 @@ export interface ICourseSchema extends ITimestampedSchema {
 }
 
 export interface ICourseSchemaVirtuals {
-	questions: Types.ObjectId[];
+	questions: IQuestionSchema[];
 }
 
 export interface ICourseSchemaMethods extends ISendableSchema<ICourse> {}
