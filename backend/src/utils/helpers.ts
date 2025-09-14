@@ -1,4 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
+import { StatusCodes } from 'http-status-codes';
+import { InvalidRequestError, UnauthorizedRequestError } from '~/errors/rest';
+import { InternalServerError, NotFoundError } from '~/errors/server';
 import {
 	IRouterEndpointError,
 	IRouterEndpointResponse,
@@ -31,9 +34,20 @@ export function sendDataResponse(value: any, response: Response) {
 	response.json(endpointResponse).end();
 }
 
+const errorResponseStatus = {
+	[InvalidRequestError.name]: StatusCodes.BAD_REQUEST,
+	[UnauthorizedRequestError.name]: StatusCodes.UNAUTHORIZED,
+	[NotFoundError.name]: StatusCodes.NOT_FOUND,
+	[InternalServerError.name]: StatusCodes.INTERNAL_SERVER_ERROR,
+};
+
 export function sendErrorResponse(error: any, response: Response) {
 	let endpointError: IRouterEndpointError;
 	if (error instanceof Error) {
+		const status = errorResponseStatus[error.constructor.name];
+		if (status !== undefined) {
+			response.status(status);
+		}
 		endpointError = {
 			error: error.constructor.name,
 			message: error.message,
