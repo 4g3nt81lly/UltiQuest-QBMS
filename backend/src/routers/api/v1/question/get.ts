@@ -8,10 +8,10 @@ import Question from '~/schemas/question/Question';
 import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';
 
-const handleGetQuestion: RouterRequestHandler<IQuestion, { questionId: string }> = async (
-	request,
-	response
-) => {
+const handleGetQuestion: RouterRequestHandler<
+	Promise<IQuestion>,
+	{ questionId: string }
+> = async (request, response) => {
 	const { questionId } = request.params;
 	let question;
 	try {

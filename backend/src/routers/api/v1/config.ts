@@ -11,9 +11,8 @@ export default {
 			path: '/echo',
 			method: 'get',
 			middleware: [
-				(request, response, next) => {
+				() => {
 					console.log('🔊 An echo request was received!');
-					next();
 				},
 			],
 			handler(request, response) {

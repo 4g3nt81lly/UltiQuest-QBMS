@@ -3,7 +3,7 @@ import { validate } from 'jsonschema';
 import mongoose from 'mongoose';
 import { InvalidRequestError } from '~/errors/rest';
 import { InternalServerError } from '~/errors/server';
-import { validateCourseId } from '~/middleware/course';
+import { verifyCourseId } from '~/middleware/course';
 import type {
 	IQuestion,
 	QuestionContentType,
@@ -24,7 +24,7 @@ type CreateQuestionRequestPayload = {
 };
 
 const handleCreateQuestion: RouterRequestHandler<
-	IQuestion,
+	Promise<IQuestion>,
 	{},
 	CreateQuestionRequestPayload
 > = async (request, response) => {
@@ -33,7 +33,7 @@ const handleCreateQuestion: RouterRequestHandler<
 		throw new InvalidRequestError('Invalid question request payload.');
 	}
 	const { course: courseId } = request.body;
-	await validateCourseId(courseId, response);
+	await verifyCourseId(courseId, response);
 
 	try {
 		response.status(StatusCodes.CREATED);

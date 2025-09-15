@@ -1,27 +1,24 @@
-import type { NextFunction, Request, Response } from 'express';
-import { StatusCodes } from 'http-status-codes';
+import type { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { UnauthorizedRequestError } from '~/errors/rest';
+import { InvalidRequestError, UnauthorizedRequestError } from '~/errors/rest';
 import { InternalServerError } from '~/errors/server';
 import User from '~/schemas/user/User';
 import { ACCESS_TOKEN_SECRET } from '~/shared/Environment';
 import Patterns from '~/shared/Patterns';
 import type { AuthUserInfo } from '~/types/auth';
+import type { RouterMiddleware } from '~/types/rest';
 
 export function getAuthenticationPayload(
-	request: Request,
-	response: Response
+	request: Request
 ): AuthUserInfo & { token: string } {
 	const accessTokenMatch = request.headers.authorization?.match(
 		Patterns.AUTHORIZATION_HEADER
 	);
 	if (accessTokenMatch === undefined) {
-		response.status(StatusCodes.BAD_REQUEST);
-		throw new UnauthorizedRequestError('Missing user credentials.');
+		throw new InvalidRequestError('Missing user credentials.');
 	}
 	if (accessTokenMatch === null) {
-		response.status(StatusCodes.BAD_REQUEST);
-		throw new UnauthorizedRequestError('Invalid authorization header.');
+		throw new InvalidRequestError('Invalid authorization header.');
 	}
 	const { token } = accessTokenMatch.groups!;
 	const decodedPayload = jwt.verify(token, ACCESS_TOKEN_SECRET);
@@ -30,7 +27,6 @@ export function getAuthenticationPayload(
 		typeof decodedPayload.id !== 'string' ||
 		typeof decodedPayload.username !== 'string'
 	) {
-		response.status(StatusCodes.UNAUTHORIZED);
 		throw new UnauthorizedRequestError('Invalid user credentials.');
 	}
 	const { id, username } = decodedPayload;
@@ -44,26 +40,19 @@ export async function authenticateUser(
 	const { id, username, token } = payload;
 	let userExists = null;
 	try {
-		userExists = await User.exists({ _id: id, name: username }).exec();
+		userExists = await User.exists({ _id: id, name: username });
 	} catch (error: any) {
 		console.error(`Failed to verify user: ${error.message}`);
-		response.status(StatusCodes.INTERNAL_SERVER_ERROR);
 		throw new InternalServerError();
 	}
 	if (userExists === null) {
-		response.status(StatusCodes.UNAUTHORIZED);
 		throw new UnauthorizedRequestError();
 	}
 	// Pass user info downstream using locals
 	response.locals.user = <AuthUserInfo>{ id, username };
 }
 
-export async function authenticateRequest(
-	request: Request,
-	response: Response,
-	next: NextFunction
-) {
-	const payload = getAuthenticationPayload(request, response);
-	await authenticateUser(payload, response);
-	next();
-}
+export const authenticateRequest: RouterMiddleware = (request, response) => {
+	const payload = getAuthenticationPayload(request);
+	return authenticateUser(payload, response);
+};

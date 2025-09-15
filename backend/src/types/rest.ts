@@ -1,6 +1,6 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import type { Query } from 'express-serve-static-core';
-import type { AnyCallback, Nullable } from './utility';
+import type { Nullable } from './utility';
 
 const supportedHttpMethods = ['get', 'post', 'put', 'patch', 'delete'] as const;
 export type HttpMethods = (typeof supportedHttpMethods)[number];
@@ -18,11 +18,16 @@ export interface IRouter {
 	readonly subrouters?: IRouter[];
 }
 
-export interface IRouterEndpoint<ResponseType, Params, RequestBody> {
+export interface IRouterEndpoint<
+	ResponseType,
+	Params = Record<string, string>,
+	RequestQuery = Query,
+	RequestBody = any,
+> {
 	readonly path: string;
 	readonly method: HttpMethods;
-	readonly middleware?: RouterMiddleware<void, Params, RequestBody>[];
-	readonly handler: RouterRequestHandler<ResponseType, Params, RequestBody>;
+	readonly middleware?: RouterMiddleware<void, Params, RequestBody, RequestQuery>[];
+	readonly handler: RouterRequestHandler<ResponseType, Params, RequestBody, RequestQuery>;
 }
 
 export interface IRouterEndpointResponse<T> {
@@ -36,30 +41,29 @@ export interface IRouterEndpointError {
 }
 
 export type RouterMiddleware<
-	ResponseType = void,
+	ReturnType = void,
 	Params = Record<string, string>,
 	RequestBody = any,
 	RequestQuery = Query,
 	ResponseBody = any,
 	Info extends Record<string, any> = Record<string, any>,
-> = AnyCallback<
-	(
-		request: Request<Params, ResponseBody, RequestBody, RequestQuery, Info>,
-		response: Response<ResponseBody, Info>,
-		next: NextFunction
-	) => ResponseType
+> = RouterRequestHandler<
+	ReturnType,
+	Params,
+	RequestBody,
+	RequestQuery,
+	ResponseBody,
+	Info
 >;
 
 export type RouterRequestHandler<
-	ResponseType = any,
+	ReturnType = any,
 	Params = Record<string, string>,
 	RequestBody = any,
 	RequestQuery = Query,
 	ResponseBody = any,
 	Info extends Record<string, any> = Record<string, any>,
-> = AnyCallback<
-	(
-		request: Request<Params, ResponseBody, RequestBody, RequestQuery, Info>,
-		response: Response<ResponseBody, Info>
-	) => ResponseType
->;
+> = (
+	request: Request<Params, ResponseBody, RequestBody, RequestQuery, Info>,
+	response: Response<ResponseBody, Info>
+) => ReturnType;

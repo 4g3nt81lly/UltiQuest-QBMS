@@ -10,7 +10,7 @@ import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';
 
 const handleLogin: RouterRequestHandler<
-	{ message: string; token: string } & IUser,
+	Promise<{ message: string; token: string } & IUser>,
 	{},
 	{ email: string; password: string }
 > = async (request, response) => {
@@ -19,7 +19,7 @@ const handleLogin: RouterRequestHandler<
 		throw new InvalidRequestError('Invalid login payload.');
 	}
 	const { email, password } = request.body;
-	const user = await User.findOne({ email }).select('name email password').exec();
+	const user = await User.findOne({ email }).select('name email password');
 	if (user !== null) {
 		const passwordMatch = await bcrypt.compare(password, user.password);
 		if (passwordMatch) {

@@ -82,13 +82,21 @@ export function wrapEndpointRequestHandler(handler: RouterRequestHandler) {
 export function wrapMiddleware(middleware: RouterMiddleware<any>) {
 	return (request: Request, response: Response, next: NextFunction) => {
 		try {
-			const result = middleware(request, response, next);
+			const result = middleware(request, response);
 			if (result instanceof Promise) {
 				result
-					.then((value) => sendDataResponse(value, response))
+					.then((value) => {
+						if (value !== undefined) {
+							sendDataResponse(value, response);
+						} else {
+							next();
+						}
+					})
 					.catch((error) => sendErrorResponse(error, response));
 			} else if (result !== undefined) {
 				sendDataResponse(result, response);
+			} else {
+				next();
 			}
 		} catch (error) {
 			sendErrorResponse(error, response);
