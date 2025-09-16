@@ -1,12 +1,12 @@
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
+import { InternalServerError, NotFoundError } from '~/errors/api';
 import { InvalidRequestError, UnauthorizedRequestError } from '~/errors/rest';
-import { InternalServerError, NotFoundError } from '~/errors/server';
-import {
+import type {
 	IRouterEndpointError,
 	IRouterEndpointResponse,
+	RouterMiddleware,
 	RouterRequestHandler,
-	type RouterMiddleware,
 } from '../types/rest';
 import { isPlainObject } from './validation';
 

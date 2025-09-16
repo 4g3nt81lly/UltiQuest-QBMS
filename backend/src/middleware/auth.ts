@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
+import { InternalServerError } from '~/errors/api';
 import { InvalidRequestError, UnauthorizedRequestError } from '~/errors/rest';
-import { InternalServerError } from '~/errors/server';
 import User from '~/schemas/user/User';
 import { ACCESS_TOKEN_SECRET } from '~/shared/Environment';
 import Patterns from '~/shared/Patterns';

@@ -1,7 +1,7 @@
 import { StatusCodes } from 'http-status-codes';
 import mongoose from 'mongoose';
+import { InternalServerError, NotFoundError } from '~/errors/api';
 import { InvalidRequestError, UnauthorizedRequestError } from '~/errors/rest';
-import { InternalServerError, NotFoundError } from '~/errors/server';
 import Course from '~/schemas/course/Course';
 import type { IQuestion } from '~/schemas/question/Question';
 import Question from '~/schemas/question/Question';

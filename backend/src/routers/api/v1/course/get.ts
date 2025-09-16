@@ -1,7 +1,7 @@
 import { StatusCodes } from 'http-status-codes';
 import mongoose from 'mongoose';
+import { InternalServerError, NotFoundError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
-import { InternalServerError, NotFoundError } from '~/errors/server';
 import type { ICourse } from '~/schemas/course/Course';
 import Course from '~/schemas/course/Course';
 import type { AuthUserInfo } from '~/types/auth';

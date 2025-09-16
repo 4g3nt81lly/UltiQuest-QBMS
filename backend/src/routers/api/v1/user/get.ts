@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
+import { InternalServerError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
-import { InternalServerError } from '~/errors/server';
 import type { IUser } from '~/schemas/user/User';
 import User from '~/schemas/user/User';
 import type { AuthUserInfo } from '~/types/auth';

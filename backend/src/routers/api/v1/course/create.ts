@@ -1,8 +1,8 @@
 import { StatusCodes } from 'http-status-codes';
 import { validate } from 'jsonschema';
 import mongoose from 'mongoose';
+import { InternalServerError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
-import { InternalServerError } from '~/errors/server';
 import Course from '~/schemas/course/Course';
 import createCoursePayloadSchema from '~/schemas/course/course.schema.json';
 import type { ITimestamped } from '~/schemas/SchemaTypes';
@@ -25,7 +25,7 @@ const handleCreateCourse: RouterRequestHandler<
 	{},
 	CreateCourseRequestPayload
 > = async (request, response) => {
-	const { valid } = validate(request.body, createCoursePayloadSchema);
+	const { valid } = validate(request.body ?? {}, createCoursePayloadSchema);
 	if (!valid) {
 		throw new InvalidRequestError('Invalid course request payload.');
 	}

@@ -3,7 +3,7 @@ import express, { type Request, type Response } from 'express';
 import type http from 'http';
 import { StatusCodes } from 'http-status-codes';
 import { Server as SocketIOServer, type Socket } from 'socket.io';
-import { InternalServerError, NotFoundError, ServerError } from './errors/server';
+import { InternalServerError, NotFoundError, type APIError } from './errors/api';
 import routerConfig from './routers/rest.config';
 import socketConfig from './routers/socket.config';
 import { FRONTEND_ORIGIN, PORT } from './shared/Environment';
@@ -104,7 +104,7 @@ export default class Server {
 	private registerErrorHandlers() {
 		// TODO: register custom error handlers
 		this.app.use((request: Request, response: Response) => {
-			let error: ServerError = new InternalServerError();
+			let error: APIError = new InternalServerError();
 			if (response.statusCode !== StatusCodes.INTERNAL_SERVER_ERROR) {
 				response.status(StatusCodes.NOT_FOUND);
 				error = new NotFoundError();

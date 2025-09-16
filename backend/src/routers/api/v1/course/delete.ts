@@ -1,5 +1,5 @@
 import { StatusCodes } from 'http-status-codes';
-import { InternalServerError, NotFoundError } from '~/errors/server';
+import { InternalServerError, NotFoundError } from '~/errors/api';
 import Course from '~/schemas/course/Course';
 import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';

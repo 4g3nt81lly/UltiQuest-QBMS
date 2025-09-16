@@ -3,9 +3,8 @@ import { StatusCodes } from 'http-status-codes';
 import { validate } from 'jsonschema';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
-import { CredentialValidationError } from '~/errors/auth';
+import { CredentialValidationError, InternalServerError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
-import { InternalServerError } from '~/errors/server';
 import registerPayloadSchema from '~/schemas/user/register.schema.json';
 import User, { type IUser } from '~/schemas/user/User';
 import Constants from '~/shared/Constants';
@@ -18,7 +17,7 @@ const handleRegister: RouterRequestHandler<
 	{},
 	{ username: string; email: string; password: string }
 > = async (request, response) => {
-	const { valid } = validate(request.body, registerPayloadSchema);
+	const { valid } = validate(request.body ?? {}, registerPayloadSchema);
 	if (!valid) {
 		throw new InvalidRequestError('Invalid register payload.');
 	}
