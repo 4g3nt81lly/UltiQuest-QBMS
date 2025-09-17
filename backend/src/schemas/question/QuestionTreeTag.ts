@@ -1,9 +1,9 @@
 export default interface IQuestionTreeTag {
-    readonly root: IQuestionTreeTagNode;
+	root: IQuestionTreeTagNode;
 }
 
 export interface IQuestionTreeTagNode {
-    readonly name: string;
-    readonly description: string;
-    readonly children: IQuestionTreeTagNode[];
+	name: string;
+	description?: string;
+	children: IQuestionTreeTagNode[];
 }

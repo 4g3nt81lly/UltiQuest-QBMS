@@ -1,0 +1,48 @@
+{
+	"$schema": "https://json-schema.org/draft-07/schema",
+	"$id": "/v1/pl-job-sequence.schema.json",
+	"type": "object",
+	"definitions": {
+		"token": {
+			"type": "string",
+			"pattern": "^[\\w-]+\\.[\\w-]+\\.[\\w-]+$"
+		}
+	},
+	"properties": {
+		"jobSequenceId": {
+			"type": "string",
+			"pattern": "^\\d+$"
+		},
+		"token": {
+			"$ref": "#/definitions/token"
+		},
+		"jobCount": {
+			"type": "number",
+			"enum": [1]
+		},
+		"jobs": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^\\d+$"
+					},
+					"status": {
+						"type": "string",
+						"enum": ["Running", "Success", "Error"]
+					},
+					"token": {
+						"$ref": "#/definitions/token"
+					}
+				},
+				"additionalProperties": false
+			},
+			"minItems": 1,
+			"maxItems": 1
+		}
+	},
+	"required": ["jobSequenceId", "token", "jobCount", "jobs"],
+	"additionalProperties": false
+}

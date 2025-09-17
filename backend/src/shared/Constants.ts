@@ -27,6 +27,7 @@ const Constants = {
 	/* Miscellaneous */
 
 	MONGO_DUPLICATE_KEY_ERROR: 11000,
+	PL_SYNC_COURSES_TIMEOUT_SECONDS: 20,
 };
 
 export default Constants;

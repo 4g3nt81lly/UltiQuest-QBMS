@@ -56,7 +56,7 @@ export default class Server {
 
 	private registerMiddleware() {
 		this.app.use(express.json());
-		this.app.use(express.raw({ type: 'application/*', limit: '10mb' }));
+		this.app.use(express.raw({ type: 'application/*', limit: '200mb' }));
 
 		this.app.use(
 			cors({

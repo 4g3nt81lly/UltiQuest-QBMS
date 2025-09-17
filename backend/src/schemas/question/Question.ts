@@ -136,7 +136,7 @@ const QuestionSchema = new Schema<
 					content: this.content,
 					source: this.source,
 					sourceTags: this.sourceTags,
-					treeTags: this.treeTags.map((treeTag) => ({ root: JSON.parse(treeTag) })),
+					treeTags: this.treeTags.map((treeTag) => JSON.parse(treeTag)),
 					createdAt: this.createdAt,
 					updatedAt: this.updatedAt,
 				};
