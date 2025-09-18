@@ -93,12 +93,6 @@ function buildSSR(buildEnd?: (error?: Error) => Promise<void>): PluginOption {
 				},
 				configFile: false,
 			});
-			// Watch **/ssr.config.ts for changes
-			if (!PRODUCTION) {
-				for (const configFile of Object.values(ssrConfigInput)) {
-					this.addWatchFile(configFile);
-				}
-			}
 		},
 		buildEnd,
 	};

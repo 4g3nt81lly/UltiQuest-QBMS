@@ -1,12 +1,11 @@
 import type { PageRenderConfig } from '@server/types';
 
 export default {
+	id: 'login',
 	path: '/login',
-	render({ render }) {
-		return render.renderLoginPage();
-	},
-	postprocess({ templateHTML, renderResult }) {
-		const { body } = renderResult;
-		return templateHTML.replace('<!--login-root-->', body);
+	handler(api) {
+		// TODO: Redirect to dashboard if already logged in
+		const { body } = api.renderLoginPage();
+		api.renderer.renderPreset({ body });
 	},
 } satisfies PageRenderConfig;

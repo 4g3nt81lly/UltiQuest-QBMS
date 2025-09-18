@@ -3,20 +3,26 @@ import express, { type Request, type Response } from 'express';
 import fs from 'fs';
 import { StatusCodes } from 'http-status-codes';
 import { resolve } from 'node:path';
-import type { PageRenderFunctions } from './entry-server.tsx';
+import type pageRenderFunctions from './entry-server.tsx';
+import PageRenderer from './PageRenderer.ts';
 import { __server_dirname, PRODUCTION } from './shared.ts';
-import type { PageRenderConfig } from './types.ts';
+import type { PageRenderConfig, RequestHandlerAPI } from './types.ts';
 
 const __dist_dirname = resolve(__server_dirname, '../dist');
 const __client_dirname = resolve(__dist_dirname, 'client');
 const __pages_dirname = resolve(__client_dirname, 'pages');
 
+type PageId = string;
+type PagePath = string;
+type TemplateHTML = string;
+
 export default class Server {
 	private readonly app: express.Application;
 
-	private render!: PageRenderFunctions;
+	private render!: typeof pageRenderFunctions;
 	private readonly pageRenderConfigs: Map<string, PageRenderConfig>;
-	private readonly templateContents: Map<string, string>;
+	private readonly templates: Map<PageId, TemplateHTML>;
+	private readonly routedTemplates: Map<PagePath, TemplateHTML>;
 
 	private _isInitialized: boolean;
 
@@ -24,7 +30,8 @@ export default class Server {
 		this.app = express();
 
 		this.pageRenderConfigs = new Map();
-		this.templateContents = new Map();
+		this.templates = new Map();
+		this.routedTemplates = new Map();
 
 		this.configureMiddlewares();
 
@@ -51,10 +58,7 @@ export default class Server {
 
 	private configureRoutes() {
 		for (const [path, renderConfig] of this.pageRenderConfigs.entries()) {
-			this.app.get(
-				path,
-				(req, res) => this.servePage(renderConfig, req, res)
-			);
+			this.app.get(path, (req, res) => this.servePage(renderConfig, req, res));
 		}
 	}
 
@@ -69,20 +73,26 @@ export default class Server {
 			const renderConfigFile = resolve(renderConfigsDir, file);
 			const renderConfig = (await import(renderConfigFile))
 				.default as PageRenderConfig;
-			this.pageRenderConfigs.set(renderConfig.path, renderConfig);
-
 			const templateHTMLPath = resolve(__pages_dirname, page, 'index.html');
 			const templateHTML = fs.readFileSync(templateHTMLPath, 'utf-8');
-			this.templateContents.set(renderConfig.path, templateHTML);
 
-			console.log(`💿 Loaded assets for '${page}' at ${renderConfig.path}`);
+			this.templates.set(renderConfig.id, templateHTML);
+			if (renderConfig.path) {
+				this.pageRenderConfigs.set(renderConfig.path, renderConfig);
+				this.routedTemplates.set(renderConfig.path, templateHTML);
+				console.log(
+					`💿 Loaded routed assets for '${renderConfig.id}' at ${renderConfig.path}`
+				);
+			} else {
+				console.log(`💿 Loaded assets for '${renderConfig.id}'`);
+			}
 		}
 	}
 
 	private async loadEntryServerRenderFunctions() {
-		this.render = await import(
-			resolve(__dist_dirname, 'server/entry-server.js')
-		);
+		this.render = (
+			await import(resolve(__dist_dirname, 'server/entry-server.js'))
+		).default;
 		console.log(`🔖 Loaded SSR renderer modules`);
 	}
 
@@ -91,40 +101,29 @@ export default class Server {
 		request: Request,
 		response: Response
 	) {
+		const templates = this.templates;
 		try {
-			const templateHTML = this.templateContents.get(renderConfig.path)!;
-
-			const api = {
+			const templateHTML = this.routedTemplates.get(renderConfig.path!)!;
+			const requestHandlerAPI: RequestHandlerAPI = {
+				renderer: new PageRenderer(templateHTML),
 				request,
-				locals: response.locals,
-				templateHTML,
+				response,
+				...this.render,
+				setPage(id: string) {
+					const templateHTML = templates.get(id)!;
+					this.renderer = new PageRenderer(templateHTML);
+					return this.renderer;
+				},
 			};
 
-			if (renderConfig.preprocess) {
-				const returnValue: any = renderConfig.preprocess?.call(this, api);
-				if (returnValue instanceof Promise) {
-					await returnValue;
-				}
+			let shouldEnd = renderConfig.handler!.bind(this)(requestHandlerAPI);
+			if (shouldEnd instanceof Promise) {
+				shouldEnd = await shouldEnd;
 			}
-
-			let renderResult = renderConfig.render.bind(this)({
-				...api,
-				render: this.render,
-			});
-			if (renderResult instanceof Promise) {
-				renderResult = await renderResult;
+			if (!shouldEnd) {
+				response.status(requestHandlerAPI.status ?? StatusCodes.OK);
+				response.type('html').end(requestHandlerAPI.renderer.renderedHTML);
 			}
-
-			let renderedHTML =
-				renderConfig.postprocess?.bind(this)({
-					...api,
-					renderResult,
-				}) ?? templateHTML;
-			if (renderedHTML instanceof Promise) {
-				renderedHTML = await renderedHTML;
-			}
-
-			response.status(StatusCodes.OK).type('html').end(renderedHTML);
 		} catch (err: any) {
 			let shouldAbort = renderConfig.handleError?.bind(this)(err);
 			if (shouldAbort instanceof Promise) {

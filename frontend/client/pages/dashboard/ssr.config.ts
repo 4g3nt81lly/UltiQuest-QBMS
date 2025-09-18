@@ -2,9 +2,10 @@ import { QuestionType } from '@client/types/dashboard/questions';
 import type { PageRenderConfig } from '@server/types';
 
 export default {
+	id: 'dashboard',
 	path: '/dashboard',
-	render({ render }) {
-		return render.renderDashboardPage({
+	async handler(api) {
+		const { body, preloadScript } = api.renderDashboardPage({
 			questions: [
 				{
 					id: '123',
@@ -14,12 +15,6 @@ export default {
 				},
 			],
 		});
-	},
-	postprocess({ templateHTML, renderResult }) {
-		const { head = '', body, preloadScript } = renderResult;
-		return templateHTML
-			.replace('<!--dashboard-head-->', head)
-			.replace('<!--dashboard-root-->', body)
-			.replace('<!--dashboard-preload-script-->', preloadScript!);
+		api.renderer.renderPreset({ body, preloadScript });
 	},
 } satisfies PageRenderConfig;

@@ -1,33 +1,37 @@
-import type { AnyCallback } from '@client/types/utility';
-import type { Locals, Request } from 'express';
-import type { PageRenderFunctions } from './entry-server';
+import type { AnyCallback, Nullable } from '@client/types/utility';
+import type { Request, Response } from 'express';
+import type { StatusCodes } from 'http-status-codes';
+import type React from 'react';
+import type pageRenderFunctions from './entry-server';
+import type PageRenderer from './PageRenderer';
 import type Server from './Server';
 
-export interface ServerRenderResult {
-	head?: string;
-	body: string;
-	[key: string]: string | undefined;
+export interface PageRenderResult {
+	title?: string;
+	head?: React.ReactNode;
+	body: React.ReactNode;
+	preloadScript?: React.ReactNode;
+	[key: string]: any;
 }
 
-export type PagePreprocessAPI = {
-	request: Request;
-	locals: Locals;
-	templateHTML: string;
-};
+export type RequestHandlerAPI = {
+	renderer: PageRenderer;
 
-export type PageRenderAPI = PagePreprocessAPI & {
-	render: PageRenderFunctions;
-};
+	readonly request: Request;
+	readonly response: Response;
+	status?: StatusCodes;
 
-export type PagePostprocessAPI = PagePreprocessAPI & {
-	renderResult: ServerRenderResult;
-};
+	setPage(id: string): Nullable<PageRenderer>;
+} & typeof pageRenderFunctions;
+
+export type HandlerShouldEnd = boolean;
 
 export interface PageRenderConfig {
-	readonly path: string;
+	readonly id: string;
+	readonly path?: string;
 
-	preprocess?: AnyCallback<(this: Server, api: PagePreprocessAPI) => void>;
-	render: AnyCallback<(this: Server, api: PageRenderAPI) => ServerRenderResult>;
-	postprocess?: AnyCallback<(this: Server, api: PagePostprocessAPI) => string>;
-	handleError?: AnyCallback<(this: Server, error: any) => boolean>;
+	readonly handler?: AnyCallback<
+		(this: Server, api: RequestHandlerAPI) => HandlerShouldEnd | void
+	>;
+	readonly handleError?: AnyCallback<(this: Server, error: any) => boolean>;
 }
