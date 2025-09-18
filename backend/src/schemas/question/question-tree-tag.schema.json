@@ -2,19 +2,13 @@
 	"$schema": "https://json-schema.org/draft-07/schema",
 	"$id": "/v1/question-tree-tag.schema.json",
 	"description": "Schema for question tree tag as stringified JSON object",
-	"type": "object",
-	"properties": {
-		"root": {
-			"$ref": "#/definitions/node"
-		}
-	},
 	"definitions": {
 		"node": {
 			"type": "object",
 			"properties": {
 				"name": {
 					"type": "string",
-					"pattern": "^\\w[\\w ]*$"
+					"pattern": "^.+$"
 				},
 				"description": {
 					"type": "string",
@@ -27,8 +21,16 @@
 					}
 				}
 			},
-			"required": ["name", "description", "children"],
+			"required": ["name", "children"],
 			"additionalProperties": false
 		}
-	}
+	},
+	"type": "object",
+	"properties": {
+		"root": {
+			"$ref": "#/definitions/node"
+		}
+	},
+	"required": ["root"],
+	"additionalProperties": false
 }

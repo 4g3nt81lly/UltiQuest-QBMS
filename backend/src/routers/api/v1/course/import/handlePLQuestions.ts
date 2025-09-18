@@ -7,6 +7,8 @@ import Question, {
 	QuestionSourceType,
 } from '~/schemas/question/Question';
 import type { RouterRequestHandler } from '~/types/rest';
+import { generateTreeTags } from '../../question/tag';
+import type { ImportHandlerPayload, QuestionImportQuery } from '../import';
 import extractQuestionsArchive from './prairielearn/extractArchive';
 import getLoadedQuestions, { type PLQuestionEntry } from './prairielearn/loadedQuestions';
 import getQuestionContent from './prairielearn/questionContent';
@@ -14,11 +16,15 @@ import syncPLCourses from './prairielearn/syncCourses';
 
 // TODO: Test concurrent imports
 
-const handleImportPrairielearnQuestions: RouterRequestHandler<Promise<number>> = async (
-	request,
-	response
-) => {
+const handleImportPrairielearnQuestions: RouterRequestHandler<
+	Promise<ImportHandlerPayload>,
+	{},
+	any,
+	QuestionImportQuery
+> = async (request, response) => {
 	const courseId: mongoose.Types.ObjectId = response.locals.course._id;
+	const { tag } = request.query;
+	// TODO: Ping AI tagger if tag is enabled before importing
 
 	let extractedInfo: Awaited<ReturnType<typeof extractQuestionsArchive>>;
 	try {
@@ -60,9 +66,9 @@ const handleImportPrairielearnQuestions: RouterRequestHandler<Promise<number>> =
 		);
 	}
 	if (loadedQuestions.length === 0) {
-		return 0;
+		return { count: 0 };
 	}
-	let newQuestionDocuments;
+	let newQuestionPayloads;
 	try {
 		const questionPromises = loadedQuestions.map(({ id, qid, title, tags }) =>
 			getQuestionContent(id)
@@ -79,7 +85,7 @@ const handleImportPrairielearnQuestions: RouterRequestHandler<Promise<number>> =
 					throw error;
 				})
 		);
-		newQuestionDocuments = (await Promise.allSettled(questionPromises))
+		newQuestionPayloads = (await Promise.allSettled(questionPromises))
 			.filter((result) => result.status === 'fulfilled')
 			.map(({ value: question }) => ({
 				course: courseId,
@@ -96,22 +102,53 @@ const handleImportPrairielearnQuestions: RouterRequestHandler<Promise<number>> =
 			'An unexpected error occurred while fetching loaded questions.'
 		);
 	}
-	if (newQuestionDocuments.length === 0) {
-		return 0;
+	if (newQuestionPayloads.length === 0) {
+		return { count: 0 };
 	}
-	// TODO: Invoke AI endpoint to generate tree tags
+	if (tag === 'true') {
+		try {
+			// prettier-ignore
+			const taggingPromises = newQuestionPayloads.map((question) =>
+				generateTreeTags(question.content).then((treeTags) => {
+					return {
+						...question,
+						treeTags: treeTags?.map((tag) => JSON.stringify(tag)) ?? [],
+					};
+				})
+			);
+			newQuestionPayloads = (await Promise.allSettled(taggingPromises))
+				.filter((result) => result.status === 'fulfilled')
+				.map(({ value: question }) => question);
+		} catch (error) {
+			console.error('Failed to tag imported questions:', error);
+			removeQuestionsDir();
+			throw new InternalServerError(
+				'An unexpected error occurred while fetching loaded questions.'
+			);
+		}
+	}
 	let newQuestions;
 	try {
 		newQuestions = await mongoose.connection.transaction(async (session) => {
-			return await Question.create(newQuestionDocuments, { session, ordered: true });
+			return await Question.create(newQuestionPayloads, { ordered: true, session });
 		});
 	} catch (error) {
-		console.error('Failed to save new question documents to database:', error);
+		removeQuestionsDir();
+		if (error instanceof mongoose.Error.ValidationError) {
+			const treeTagsError = error.errors['treeTags'];
+			if (treeTagsError) {
+				throw new InternalServerError(
+					`An unexpected error occurred while validating tree tags: ${treeTagsError.message}`
+				);
+			}
+			throw new InvalidRequestError(`Invalid imported question data: ${error.message}`);
+		}
+		console.error('Failed to save imported questions to database:', error);
 		throw new InternalServerError(
 			'An unexpected error occurred while saving imported questions.'
 		);
 	}
-	return newQuestions.length;
+	return { count: newQuestions.length };
 };
 
 export default handleImportPrairielearnQuestions;

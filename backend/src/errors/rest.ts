@@ -17,7 +17,10 @@ export class InvalidRequestError extends RESTClientError {
 }
 
 export class RequestTimeoutError extends RESTServerError {
+	timeout: string;
+
 	public constructor(timeout: string, message?: string) {
-		super(message ?? `Request has timed out (${timeout}).`);
+		super(message?.replace('{TIMEOUT}', timeout) ?? `Request timed out (${timeout}).`);
+		this.timeout = timeout;
 	}
 }

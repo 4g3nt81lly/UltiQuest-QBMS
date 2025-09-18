@@ -1,4 +1,5 @@
 export type Nullable<T> = T | null;
+export type Optional<T> = T | undefined;
 
 export type Sync<Callback extends (...args: any) => any> = (
 	...args: Parameters<Callback>
