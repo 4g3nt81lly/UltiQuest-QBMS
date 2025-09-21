@@ -24,7 +24,7 @@ type CreateQuestionRequestPayload = {
 };
 
 const handleCreateQuestion: RouterRequestHandler<
-	Promise<IQuestion>,
+	IQuestion,
 	{},
 	CreateQuestionRequestPayload
 > = async (request, response) => {

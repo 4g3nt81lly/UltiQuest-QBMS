@@ -78,7 +78,7 @@ function getLoadFromDiskJobSequenceInfo(html: string) {
 	).html();
 	// Decode Base64 payload to stringified JSON and then to JS object
 	const jobSequenceInfo: PLSyncCoursesJobSequence = JSON.parse(
-		Buffer.from(jobSequenceRawInfo!.trim(), 'base64').toString('utf8')
+		Buffer.from(jobSequenceRawInfo!.trim(), 'base64').toString('utf-8')
 	);
 	validate(jobSequenceInfo, loadFromDiskJobSequenceSchema, { throwFirst: true });
 	return jobSequenceInfo;

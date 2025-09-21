@@ -66,4 +66,4 @@ export type RouterRequestHandler<
 > = (
 	request: Request<Params, ResponseBody, RequestBody, RequestQuery, Info>,
 	response: Response<ResponseBody, Info>
-) => ReturnType;
+) => ReturnType | Promise<ReturnType>;

@@ -21,7 +21,7 @@ type NewCourseResponsePayload = {
 } & ITimestamped;
 
 const handleCreateCourse: RouterRequestHandler<
-	Promise<NewCourseResponsePayload>,
+	NewCourseResponsePayload,
 	{},
 	CreateCourseRequestPayload
 > = async (request, response) => {

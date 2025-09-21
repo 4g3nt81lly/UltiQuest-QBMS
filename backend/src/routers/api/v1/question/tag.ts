@@ -53,7 +53,7 @@ export async function generateTreeTags(
 }
 
 const handleTagQuestion: RouterRequestHandler<
-	Promise<{ tags: IQuestionTreeTag[] }>,
+	{ tags: IQuestionTreeTag[] },
 	{ questionId: string }
 > = async (request, response) => {
 	const { questionId } = request.params;

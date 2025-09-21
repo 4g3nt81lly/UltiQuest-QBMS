@@ -1,14 +1,17 @@
+import type { Optional } from '@client/types/utility';
 import { Buffer } from 'buffer';
 
 /* SSR Client */
 
-export function getPreloadedState<T = any>(): T | undefined {
+export function getPreloadedState<T = any>(): Optional<T> {
 	const encodedState = window.__PRELOADED_STATE__;
 	if (encodedState === undefined) {
 		return undefined;
 	}
 	try {
-		const decodedState = JSON.parse(Buffer.from(encodedState, 'base64').toString('utf8'));
+		const decodedState = JSON.parse(
+			Buffer.from(encodedState, 'base64').toString('utf-8')
+		);
 		delete window.__PRELOADED_STATE__;
 		return decodedState;
 	} catch (error) {

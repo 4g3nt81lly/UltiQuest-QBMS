@@ -17,7 +17,7 @@ import syncPLCourses from './prairielearn/syncCourses';
 // TODO: Test concurrent imports
 
 const handleImportPrairielearnQuestions: RouterRequestHandler<
-	Promise<ImportHandlerPayload>,
+	ImportHandlerPayload,
 	{},
 	any,
 	QuestionImportQuery

@@ -17,13 +17,13 @@ export type ImportHandlerPayload = {
 
 const importHandlers: Record<
 	`${QuestionSourceType}`,
-	RouterRequestHandler<Promise<ImportHandlerPayload>, {}, any, QuestionImportQuery>
+	RouterRequestHandler<ImportHandlerPayload, {}, any, QuestionImportQuery>
 > = {
 	[`${QuestionSourceType.PRAIRIELEARN}`]: handleImportPrairielearnQuestions,
 };
 
 const handleImportQuestions: RouterRequestHandler<
-	Promise<{ message: string }>,
+	{ message: string },
 	{},
 	any,
 	QuestionImportQuery
@@ -34,17 +34,20 @@ const handleImportQuestions: RouterRequestHandler<
 	}
 	const { source } = request.query;
 	const importHandler = importHandlers[source];
-	return importHandler(request, response).then(({ count }) => {
-		let message: string;
-		if (count === 0) {
-			message = 'No valid questions to import.';
-			response.status(StatusCodes.OK);
-		} else {
-			message = `Successfully imported ${count} PrairieLearn questions.`;
-			response.status(StatusCodes.CREATED);
-		}
-		return { message };
-	});
+	let result = importHandler(request, response);
+	if (result instanceof Promise) {
+		result = await result;
+	}
+	const { count } = result;
+	let message: string;
+	if (count === 0) {
+		message = 'No valid questions to import.';
+		response.status(StatusCodes.OK);
+	} else {
+		message = `Successfully imported ${count} PrairieLearn questions.`;
+		response.status(StatusCodes.CREATED);
+	}
+	return { message };
 };
 
 export default handleImportQuestions;

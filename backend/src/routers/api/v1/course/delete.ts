@@ -4,10 +4,10 @@ import Course from '~/schemas/course/Course';
 import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';
 
-const handleDeleteCourse: RouterRequestHandler<
-	Promise<void>,
-	{ courseId: string }
-> = async (request, response) => {
+const handleDeleteCourse: RouterRequestHandler<void, { courseId: string }> = async (
+	request,
+	response
+) => {
 	const { courseId } = request.params;
 	const { id: userId }: AuthUserInfo = response.locals.user;
 	let deletedCourse;

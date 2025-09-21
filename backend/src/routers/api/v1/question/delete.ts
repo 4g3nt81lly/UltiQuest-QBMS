@@ -8,7 +8,7 @@ import Question from '~/schemas/question/Question';
 import type { RouterRequestHandler } from '~/types/rest';
 
 const handleDeleteQuestion: RouterRequestHandler<
-	Promise<IQuestion>,
+	IQuestion,
 	{ questionId: string }
 > = async (request, response) => {
 	const { questionId } = request.params;

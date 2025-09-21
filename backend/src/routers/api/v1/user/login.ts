@@ -10,7 +10,7 @@ import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';
 
 const handleLogin: RouterRequestHandler<
-	Promise<{ message: string; token: string } & IUser>,
+	{ message: string; token: string } & IUser,
 	{},
 	{ email: string; password: string }
 > = async (request, response) => {

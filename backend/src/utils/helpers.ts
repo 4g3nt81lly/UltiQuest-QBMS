@@ -1,7 +1,11 @@
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { InternalServerError, NotFoundError } from '~/errors/api';
-import { InvalidRequestError, UnauthorizedRequestError } from '~/errors/rest';
+import {
+	InvalidRequestError,
+	MethodNotAllowedError,
+	UnauthorizedRequestError,
+} from '~/errors/rest';
 import type {
 	IRouterEndpointError,
 	IRouterEndpointResponse,
@@ -39,6 +43,7 @@ const errorResponseStatus = {
 	[UnauthorizedRequestError.name]: StatusCodes.UNAUTHORIZED,
 	[NotFoundError.name]: StatusCodes.NOT_FOUND,
 	[InternalServerError.name]: StatusCodes.INTERNAL_SERVER_ERROR,
+	[MethodNotAllowedError.name]: StatusCodes.METHOD_NOT_ALLOWED,
 };
 
 export function sendErrorResponse(error: any, response: Response) {

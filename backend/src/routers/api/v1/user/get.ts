@@ -6,7 +6,7 @@ import User from '~/schemas/user/User';
 import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';
 
-const handleGetUser: RouterRequestHandler<Promise<IUser>> = async (request, response) => {
+const handleGetUser: RouterRequestHandler<IUser> = async (request, response) => {
 	const { id: userId }: AuthUserInfo = response.locals.user;
 	let user;
 	try {

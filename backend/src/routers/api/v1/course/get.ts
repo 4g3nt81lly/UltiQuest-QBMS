@@ -7,10 +7,10 @@ import Course from '~/schemas/course/Course';
 import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';
 
-const handleGetCourse: RouterRequestHandler<
-	Promise<ICourse>,
-	{ courseId: string }
-> = async (request, response) => {
+const handleGetCourse: RouterRequestHandler<ICourse, { courseId: string }> = async (
+	request,
+	response
+) => {
 	const { courseId } = request.params;
 	const { id: userId }: AuthUserInfo = response.locals.user;
 	let course;

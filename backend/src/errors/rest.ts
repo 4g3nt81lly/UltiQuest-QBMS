@@ -24,3 +24,9 @@ export class RequestTimeoutError extends RESTServerError {
 		this.timeout = timeout;
 	}
 }
+
+export class MethodNotAllowedError extends RESTClientError {
+	public constructor(message?: string) {
+		super(message ?? 'Method not allowed.');
+	}
+}
