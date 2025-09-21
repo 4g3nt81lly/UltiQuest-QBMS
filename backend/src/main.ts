@@ -1,6 +1,3 @@
-import dotenv from 'dotenv';
-dotenv.config({ quiet: true });
-
 import App from './app';
 import { ACCESS_TOKEN_SECRET } from './shared/Environment';
 

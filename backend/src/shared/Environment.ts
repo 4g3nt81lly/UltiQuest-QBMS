@@ -1,4 +1,7 @@
+import dotenv from 'dotenv';
 import { resolve } from 'path';
+
+dotenv.config({ quiet: true });
 
 export const PRODUCTION = process.env.NODE_ENV === 'production';
 export const DEVELOPMENT = process.env.NODE_ENV === 'development';
