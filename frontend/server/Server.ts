@@ -1,11 +1,13 @@
 import compression from 'compression';
+import cookieParser from 'cookie-parser';
 import express, { type Request, type Response } from 'express';
 import fs from 'fs';
 import { StatusCodes } from 'http-status-codes';
 import { resolve } from 'node:path';
 import type pageRenderFunctions from './entry-server.tsx';
 import PageRenderer from './PageRenderer.ts';
-import { __server_dirname, PRODUCTION } from './shared.ts';
+import { restProxyMiddleware, socketProxyMiddleware } from './proxies.ts';
+import { __server_dirname, API_BASE_URL, PRODUCTION } from './shared.ts';
 import type { PageRenderConfig, RequestHandlerAPI } from './types.ts';
 
 const __dist_dirname = resolve(__server_dirname, '../dist');
@@ -49,11 +51,28 @@ export default class Server {
 	}
 
 	private configureMiddlewares() {
+		this.app.use(cookieParser());
+
+		this.configureProxies();
+
 		this.app.use(compression());
 		this.app.use(
 			'/assets',
 			express.static(resolve(__client_dirname, 'assets'))
 		);
+	}
+
+	private configureProxies() {
+		// Once deployed to production, proxy to backend server is not necessary
+		if (!PRODUCTION) {
+			this.app.use('/api/v1', restProxyMiddleware);
+			this.app.use('/socket.io', socketProxyMiddleware);
+
+			console.log(
+				'🪧  Configured proxy to:',
+				API_BASE_URL ?? 'http://localhost:4000'
+			);
+		}
 	}
 
 	private configureRoutes() {
@@ -84,7 +103,7 @@ export default class Server {
 					`💿 Loaded routed assets for '${renderConfig.id}' at ${renderConfig.path}`
 				);
 			} else {
-				console.log(`💿 Loaded assets for '${renderConfig.id}'`);
+				console.log(`💿 Loaded assets for '${renderConfig.id}' from /${page}`);
 			}
 		}
 	}

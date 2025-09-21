@@ -1,7 +1,6 @@
 import {
 	SocketEmitResponseError,
 	SocketEmitTimeoutError,
-	SocketError,
 } from '@client/errors/socket';
 import type { Nullable } from '@client/types/utility';
 import { debugLog, isPresent } from '@client/utils/helpers';
@@ -10,41 +9,33 @@ import { io, type Socket } from 'socket.io-client';
 const SOCKET_BASE_URL = import.meta.env.VITE_SOCKET_BASE_URL;
 const SOCKET_BASE_PATH = import.meta.env.VITE_SOCKET_BASE_PATH ?? '/socket.io';
 
-type SocketConnectOptions = {
-	getAccessToken?(): Nullable<string>;
-};
-
 export class SocketController {
 	private sockets: Map<string, Socket>;
 
 	public constructor() {
-		if (!SOCKET_BASE_URL) {
-			throw new SocketError('Missing socket URL.');
-		}
 		this.sockets = new Map();
 	}
 
 	public async connect(
 		namespace: string = '/',
-		options: SocketConnectOptions = {}
+		base?: string,
+		options: Parameters<typeof io>[1] = {}
 	) {
-		let socket = this.sockets.get(namespace);
+		let url = namespace;
+		if (base || SOCKET_BASE_URL) {
+			url = new URL(namespace, base ?? SOCKET_BASE_URL).href;
+		}
+		let socket = this.sockets.get(url);
 		if (socket?.connected) {
 			return new SocketControllerProxy(socket);
 		}
 		if (!socket) {
-			socket = io(
-				`${SOCKET_BASE_URL}///${namespace}`.replace(/\/{3,}/g, '/'),
-				{ path: SOCKET_BASE_PATH }
-			);
-			this.sockets.set(namespace, socket);
-		}
-		if (options.getAccessToken) {
-			socket.auth = (callback) => {
-				callback({ accessToken: options.getAccessToken!() });
-			};
-		} else {
-			socket.auth = {};
+			socket = io(url, {
+				path: SOCKET_BASE_PATH,
+				withCredentials: true,
+				...options,
+			});
+			this.sockets.set(url, socket);
 		}
 		socket.connect();
 
@@ -62,27 +53,27 @@ export class SocketController {
 		});
 	}
 
-	public async disconnect(namespace: string = '/') {
-		const socket = this.sockets.get(namespace);
+	public async disconnect(url: string = '/') {
+		const socket = this.sockets.get(url);
 		if (!socket?.connected) return;
 
 		return new Promise<void>((resolve) => {
 			socket.once('disconnect', () => {
 				debugLog('⛓️‍💥 Disconnected socket.');
-				this.sockets.delete(namespace);
+				this.sockets.delete(url);
 				resolve();
 			});
 			socket.disconnect();
 		});
 	}
 
-	public to(namespace: string): Nullable<SocketControllerProxy> {
-		const socket = this.sockets.get(namespace);
+	public to(url: string): Nullable<SocketControllerProxy> {
+		const socket = this.sockets.get(url);
 		return socket ? new SocketControllerProxy(socket) : null;
 	}
 
-	public from(namespace: string): Nullable<SocketControllerProxy> {
-		return this.to(namespace);
+	public from(url: string): Nullable<SocketControllerProxy> {
+		return this.to(url);
 	}
 
 	public get global(): Nullable<SocketControllerProxy> {

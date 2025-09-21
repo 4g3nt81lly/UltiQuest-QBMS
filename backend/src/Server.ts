@@ -55,15 +55,15 @@ export default class Server {
 	}
 
 	private registerMiddleware() {
-		this.app.use(express.json());
-		this.app.use(express.raw({ type: 'application/*', limit: '200mb' }));
-
 		this.app.use(
 			cors({
 				origin: [FRONTEND_ORIGIN],
 				credentials: true,
 			})
 		);
+
+		this.app.use(express.json());
+		this.app.use(express.raw({ type: 'application/*', limit: '100mb' }));
 
 		if (routerConfig.middlware && routerConfig.middlware.length > 0) {
 			this.app.use(routerConfig.middlware);

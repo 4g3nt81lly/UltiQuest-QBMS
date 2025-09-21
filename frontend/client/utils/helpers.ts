@@ -15,7 +15,7 @@ export function getPreloadedState<T = any>(): Optional<T> {
 		delete window.__PRELOADED_STATE__;
 		return decodedState;
 	} catch (error) {
-		console.error(error);
+		console.error('Error parsing preloaded state:', error);
 		return undefined;
 	}
 }
@@ -28,18 +28,6 @@ export function debugLog(message?: any, ...args: any[]) {
 	}
 }
 
-export function isPresent(data: any) {
+export function isPresent<T>(data: T | null | undefined): data is T {
 	return data !== undefined && data !== null;
-}
-
-/* API */
-
-const ACCESS_TOKEN_KEY = 'accessToken';
-
-export function setAccessToken(accessToken: string) {
-	localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-}
-
-export function getAccessToken() {
-	return localStorage.getItem(ACCESS_TOKEN_KEY);
 }
