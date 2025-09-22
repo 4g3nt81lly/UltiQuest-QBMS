@@ -5,6 +5,7 @@ import fs from 'fs';
 import { StatusCodes } from 'http-status-codes';
 import { resolve } from 'node:path';
 import type pageRenderFunctions from './entry-server.tsx';
+import { renderErrorPage } from './helpers.ts';
 import PageRenderer from './PageRenderer.ts';
 import { restProxyMiddleware, socketProxyMiddleware } from './proxies.ts';
 import { __server_dirname, API_BASE_URL, PRODUCTION } from './shared.ts';
@@ -45,6 +46,7 @@ export default class Server {
 			await this.preloadAssets();
 
 			this.configureRoutes();
+			this.configure404Handler();
 
 			this._isInitialized = true;
 		})();
@@ -120,28 +122,16 @@ export default class Server {
 		request: Request,
 		response: Response
 	) {
-		const templates = this.templates;
+		const templateHTML = this.routedTemplates.get(renderConfig.path!)!;
+		const api = this.makeRequestHandlerAPI(templateHTML, request, response);
 		try {
-			const templateHTML = this.routedTemplates.get(renderConfig.path!)!;
-			const requestHandlerAPI: RequestHandlerAPI = {
-				renderer: new PageRenderer(templateHTML),
-				request,
-				response,
-				...this.render,
-				setPage(id: string) {
-					const templateHTML = templates.get(id)!;
-					this.renderer = new PageRenderer(templateHTML);
-					return this.renderer;
-				},
-			};
-
-			let shouldEnd = renderConfig.handler!.bind(this)(requestHandlerAPI);
+			let shouldEnd = renderConfig.handler!.bind(this)(api);
 			if (shouldEnd instanceof Promise) {
 				shouldEnd = await shouldEnd;
 			}
 			if (!shouldEnd) {
-				response.status(requestHandlerAPI.status ?? StatusCodes.OK);
-				response.type('html').end(requestHandlerAPI.renderer.renderedHTML);
+				response.status(api.status ?? StatusCodes.OK);
+				response.type('html').end(api.renderer.renderedHTML);
 			}
 		} catch (err: any) {
 			let shouldAbort = renderConfig.handleError?.bind(this)(err);
@@ -153,24 +143,51 @@ export default class Server {
 			const error = err as Error;
 			console.error('Failed to render page:', error.stack);
 
-			const errorTemplate = this.templates.get('error')!;
-			const renderer = new PageRenderer(errorTemplate);
-			const { body, preloadScript } = this.render.renderErrorPage({
-				info: {
-					title: `${StatusCodes.INTERNAL_SERVER_ERROR} Internal Server Error`,
-					message: error.stack ?? 'An unexpected error has occurred.',
-				},
-			});
-			renderer.renderPreset({
-				title: 'UltiQuest - Error',
-				body,
-				preloadScript,
-			});
+			renderErrorPage(
+				api,
+				'UltiQuest - Error',
+				`500 Internal Server Error`,
+				error.stack ?? 'An unexpected error has occurred.'
+			);
 			response
 				.status(StatusCodes.INTERNAL_SERVER_ERROR)
 				.type('html')
-				.end(renderer.renderedHTML);
+				.end(api.renderer.renderedHTML);
 		}
+	}
+
+	private makeRequestHandlerAPI(
+		initialTemplate: string,
+		request: Request,
+		response: Response
+	): RequestHandlerAPI {
+		const templates = this.templates;
+		return {
+			renderer: new PageRenderer(initialTemplate),
+			request,
+			response,
+			...this.render,
+			setPage(id) {
+				const templateHTML = templates.get(id)!;
+				this.renderer = new PageRenderer(templateHTML);
+				return this.renderer;
+			},
+		};
+	}
+
+	private configure404Handler() {
+		this.app.use((request, response) => {
+			const errorTemplate = this.templates.get('error')!;
+			const api = this.makeRequestHandlerAPI(errorTemplate, request, response);
+			renderErrorPage(
+				api,
+				'UltiQuest - 404',
+				'404 Not Found',
+				'The page you are looking for does not exist.',
+				StatusCodes.NOT_FOUND
+			);
+			response.status(api.status!).type('html').end(api.renderer.renderedHTML);
+		});
 	}
 
 	public start() {
