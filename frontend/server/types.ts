@@ -1,17 +1,16 @@
-import type { AnyCallback, Nullable } from '@client/types/utility';
+import type { AnyCallback, Nullable, Optional } from '@client/types/utility';
 import type { Request, Response } from 'express';
 import type { StatusCodes } from 'http-status-codes';
-import type React from 'react';
 import type pageRenderFunctions from './entry-server';
 import type PageRenderer from './PageRenderer';
 import type Server from './Server';
 
 export interface PageRenderResult {
 	title?: string;
-	head?: React.ReactNode;
-	body: React.ReactNode;
-	preloadScript?: React.ReactNode;
-	[key: string]: any;
+	head?: string;
+	body: string;
+	preloadScript?: string;
+	[key: string]: Optional<string>;
 }
 
 export type RequestHandlerAPI = {

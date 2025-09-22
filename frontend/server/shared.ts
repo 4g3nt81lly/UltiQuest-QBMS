@@ -11,7 +11,7 @@ export const __server_dirname = dirname(fileURLToPath(import.meta.url));
 export const PRODUCTION = process.env.NODE_ENV === 'production';
 
 export const API_BASE_URL =
-	process.env.API_BASE_URL ?? 'http://localhost:4000/api/v1';
+	process.env.NODE_API_BASE_URL ?? 'http://localhost:4000/api/v1';
 
 export const SOCKET_BASE_URL =
 	process.env.VITE_SOCKET_BASE_URL ?? 'http://localhost:4000';

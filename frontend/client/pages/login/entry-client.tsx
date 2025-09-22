@@ -1,10 +1,10 @@
-import { StrictMode } from 'react';
+import ServerComponent from '@client/components/ServerComponent';
 import { hydrateRoot } from 'react-dom/client';
 import LoginPage from './LoginPage';
 
 hydrateRoot(
 	document.getElementById('root')!,
-	<StrictMode>
+	<ServerComponent>
 		<LoginPage />
-	</StrictMode>
+	</ServerComponent>
 );

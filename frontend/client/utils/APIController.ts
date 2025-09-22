@@ -18,22 +18,16 @@ import axios, {
 } from 'axios';
 import { isPresent } from './helpers';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export class APIController {
-	private _api: AxiosInstance;
+	private instances: Map<string, APIControllerInstance>;
 
-	public constructor(options: CreateAxiosDefaults = {}) {
-		const defaults: CreateAxiosDefaults = {
-			withCredentials: true,
-		};
-		if (API_BASE_URL) {
-			defaults.baseURL = API_BASE_URL;
-		}
-		this._api = axios.create({ ...defaults, ...options });
+	public constructor() {
+		this.instances = new Map();
 	}
 
-	private static makeRequestConfig(
+	static makeRequestConfig(
 		options: Partial<APIRequestOptions<any>>
 	): AxiosRequestConfig<any> {
 		const config: AxiosRequestConfig = {
@@ -54,6 +48,35 @@ export class APIController {
 		return config;
 	}
 
+	public to(
+		baseURL: string,
+		options: CreateAxiosDefaults = {}
+	): APIControllerInstance {
+		let instance = this.instances.get(baseURL);
+		if (!instance) {
+			const defaults: CreateAxiosDefaults = {
+				baseURL,
+				withCredentials: true,
+				...options,
+			};
+			const axiosInstance = axios.create(defaults);
+			instance = new APIControllerInstance(axiosInstance);
+		}
+		return instance;
+	}
+
+	public get default() {
+		return this.to(API_BASE_URL ?? '/');
+	}
+}
+
+class APIControllerInstance {
+	private readonly api: AxiosInstance;
+
+	constructor(instance: AxiosInstance) {
+		this.api = instance;
+	}
+
 	private async invoke<T>(
 		httpMethod: HttpMethods,
 		url: string,
@@ -61,10 +84,17 @@ export class APIController {
 	): Promise<T> {
 		let response: AxiosResponse<APIEndpointResponse<T>>;
 		try {
-			response = <any>await this._api[httpMethod].call(this._api, url, ...args);
+			response = <any>await this.api[httpMethod].call(this.api, url, ...args);
 		} catch (error) {
 			if (axios.isCancel(error)) {
 				throw new APIRequestCanceledError('Request timed out.');
+			}
+			if (axios.isAxiosError(error)) {
+				const errorPayload = error.response?.data ?? {};
+				const { error: name, message } = errorPayload;
+				if (isPresent(name) && isPresent(message)) {
+					throw new APIResponseError(message, name);
+				}
 			}
 			throw new APIRequestError((error as Error).message);
 		}
@@ -117,11 +147,6 @@ export class APIController {
 	): Promise<T> {
 		const requestConfig = APIController.makeRequestConfig(options);
 		return this.invoke('delete', url, requestConfig);
-	}
-
-	public get api() {
-		// FIXME: simply expose this field for now rather than writing a full wrapper
-		return this._api;
 	}
 }
 

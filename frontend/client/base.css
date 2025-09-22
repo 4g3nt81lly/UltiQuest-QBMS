@@ -1,5 +1,7 @@
+@layer theme, base, mui, components, utilities;
 @import 'tailwindcss';
 @reference 'tailwindcss';
+/* @plugin 'daisyui'; */
 
 :root {
 	font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;

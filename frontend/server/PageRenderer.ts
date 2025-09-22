@@ -1,4 +1,3 @@
-import { renderToString } from 'react-dom/server';
 import type { PageRenderResult } from './types';
 
 export default class PageRenderer {
@@ -15,21 +14,18 @@ export default class PageRenderer {
 	public renderPreset(renderResult: Partial<PageRenderResult>) {
 		const { title, head, body, preloadScript } = renderResult;
 		if (title) {
-			this.html = this.html.replace('<!--TITLE-->', title);
+			this.html = this.html.replace('<!--TITLE-->', () => title);
 		}
 		if (head) {
-			const headContent = renderToString(head);
-			this.html = this.html.replace('<!--HEAD-->', headContent);
+			this.html = this.html.replace('<!--HEAD-->', () => head);
 		}
 		if (body) {
-			const bodyContent = renderToString(body);
-			this.html = this.html.replace('<!--BODY-->', bodyContent);
+			this.html = this.html.replace('<!--BODY-->', () => body);
 		}
 		if (preloadScript) {
-			const preloadScriptContent = renderToString(preloadScript);
 			this.html = this.html.replace(
 				'<!--PRELOAD-SCRIPT-->',
-				preloadScriptContent
+				() => preloadScript
 			);
 		}
 	}

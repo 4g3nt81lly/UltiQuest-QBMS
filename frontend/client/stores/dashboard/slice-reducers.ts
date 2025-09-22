@@ -1,7 +1,7 @@
-import questions from './questions.slice';
+import courses from './courses.slice';
 
 const sliceReducers = {
-	questions,
+	courses,
 };
 
 export default sliceReducers;

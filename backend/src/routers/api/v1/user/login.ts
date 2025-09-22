@@ -27,7 +27,7 @@ const handleLogin: RouterRequestHandler<
 				id: user.id,
 				username: user.name,
 			};
-			response.status(StatusCodes.OK);
+			response.status(StatusCodes.CREATED);
 			return {
 				message: 'Login successful.',
 				token: jwt.sign(jwtPayload, ACCESS_TOKEN_SECRET),

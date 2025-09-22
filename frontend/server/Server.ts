@@ -152,7 +152,24 @@ export default class Server {
 
 			const error = err as Error;
 			console.error('Failed to render page:', error.stack);
-			response.status(StatusCodes.INTERNAL_SERVER_ERROR).end(error.stack);
+
+			const errorTemplate = this.templates.get('error')!;
+			const renderer = new PageRenderer(errorTemplate);
+			const { body, preloadScript } = this.render.renderErrorPage({
+				info: {
+					title: `${StatusCodes.INTERNAL_SERVER_ERROR} Internal Server Error`,
+					message: error.stack ?? 'An unexpected error has occurred.',
+				},
+			});
+			renderer.renderPreset({
+				title: 'UltiQuest - Error',
+				body,
+				preloadScript,
+			});
+			response
+				.status(StatusCodes.INTERNAL_SERVER_ERROR)
+				.type('html')
+				.end(renderer.renderedHTML);
 		}
 	}
 

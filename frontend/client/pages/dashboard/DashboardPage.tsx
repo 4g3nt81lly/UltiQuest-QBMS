@@ -1,15 +1,15 @@
-import type { DashboardState } from '@client/types/dashboard/store';
+import type { DashboardPageStates } from '@client/stores/dashboard/store';
 import { useReduxSelector } from '@client/utils/hooks';
 
 export default function DashboardPage() {
-	const questions = useReduxSelector<DashboardState>('questions');
+	const courses = useReduxSelector<DashboardPageStates>('courses');
 
 	return (
-		<div className='flex flex-col gap-1 items-center'>
+		<div className="flex flex-col">
 			<h1>Questions</h1>
-			<div className='flex flex-col gap-2'>
-				{questions.map((question) => (
-					<span key={question.id}>{question.title}</span>
+			<div className="flex flex-col gap-1">
+				{courses.map((course) => (
+					<span key={course.id}>{course.name}</span>
 				))}
 			</div>
 		</div>

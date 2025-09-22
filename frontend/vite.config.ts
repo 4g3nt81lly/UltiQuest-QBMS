@@ -26,6 +26,8 @@ for (const assetEntryFile of assetEntryFiles) {
 	assetInput[key] = resolve(__pages_dirname, assetEntryFile);
 }
 
+// FIXME: Environment variables are not re-injected on watch
+
 export default defineConfig({
 	appType: 'custom',
 	root: 'client',

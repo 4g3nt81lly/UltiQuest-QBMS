@@ -3,6 +3,12 @@ import { Buffer } from 'buffer';
 
 /* SSR Client */
 
+declare global {
+	interface Window {
+		__PRELOADED_STATE__?: string;
+	}
+}
+
 export function getPreloadedState<T = any>(): Optional<T> {
 	const encodedState = window.__PRELOADED_STATE__;
 	if (encodedState === undefined) {
