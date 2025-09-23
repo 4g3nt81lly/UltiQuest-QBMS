@@ -13,7 +13,7 @@ export function renderErrorPage(
 	const { body, preloadScript } = api.entry.render.renderErrorPage({
 		info: { title: error, message },
 	});
-	api.renderer.renderPreset({
+	api.renderer!.renderPreset({
 		title,
 		body,
 		preloadScript,

@@ -32,7 +32,7 @@ export default {
 		const { body, preloadScript } = api.entry.render.renderCoursePage({
 			course,
 		});
-		api.renderer.renderPreset({
+		api.renderer!.renderPreset({
 			title: `Course - ${course.name}`,
 			body,
 			preloadScript,

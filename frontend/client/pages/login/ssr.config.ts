@@ -13,7 +13,7 @@ export default {
 			return true;
 		} catch {
 			const { body } = api.entry.render.renderLoginPage();
-			api.renderer.renderPreset({ body });
+			api.renderer!.renderPreset({ body });
 		}
 	},
 } satisfies PageRenderConfig;

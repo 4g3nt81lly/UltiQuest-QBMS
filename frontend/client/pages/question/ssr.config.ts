@@ -31,6 +31,6 @@ export default {
 		const { body, preloadScript } = api.entry.render.renderQuestionPage({
 			question,
 		});
-		api.renderer.renderPreset({ title: question.title, body, preloadScript });
+		api.renderer!.renderPreset({ title: question.title, body, preloadScript });
 	},
 } satisfies PageRenderConfig;

@@ -17,7 +17,7 @@ export type RequestHandlerAPI = {
 	server: Server;
 	entry: ServerEntry;
 
-	renderer: PageRenderer;
+	renderer: Nullable<PageRenderer>;
 	readonly request: Request;
 	readonly response: Response;
 	status?: StatusCodes;

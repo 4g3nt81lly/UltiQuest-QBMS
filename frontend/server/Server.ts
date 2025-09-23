@@ -136,7 +136,7 @@ export default class Server {
 		response: Response
 	) {
 		const templateHTML = this.routedTemplates.get(renderConfig.path!)!;
-		const api = this.makeRequestHandlerAPI(templateHTML, request, response);
+		const api = this.makeRequestHandlerAPI(request, response, templateHTML);
 		try {
 			let shouldEnd = renderConfig.handler!.bind(this)(api);
 			if (shouldEnd instanceof Promise) {
@@ -144,7 +144,7 @@ export default class Server {
 			}
 			if (!shouldEnd) {
 				response.status(api.status ?? StatusCodes.OK);
-				response.type('html').end(api.renderer.renderedHTML);
+				response.type('html').end(api.renderer!.renderedHTML);
 			}
 		} catch (err: any) {
 			let shouldAbort = renderConfig.handleError?.bind(this)(err);
@@ -170,15 +170,15 @@ export default class Server {
 	}
 
 	private makeRequestHandlerAPI(
-		initialTemplate: string,
 		request: Request,
-		response: Response
+		response: Response,
+		initialTemplate?: string
 	): RequestHandlerAPI {
 		const templates = this.templates;
 		return {
 			server: this,
 			entry: this.entry,
-			renderer: new PageRenderer(initialTemplate),
+			renderer: initialTemplate ? new PageRenderer(initialTemplate) : null,
 			request,
 			response,
 			setPage(id) {
@@ -191,10 +191,9 @@ export default class Server {
 
 	private configure404Handler() {
 		this.app.use((request, response) => {
-			const errorTemplate = this.templates.get('error')!;
-			const api = this.makeRequestHandlerAPI(errorTemplate, request, response);
+			const api = this.makeRequestHandlerAPI(request, response);
 			render404Page(api);
-			response.status(api.status!).type('html').end(api.renderer.renderedHTML);
+			response.status(api.status!).type('html').end(api.renderer!.renderedHTML);
 		});
 	}
 

@@ -26,6 +26,6 @@ export default {
 		const { body, preloadScript } = api.entry.render.renderDashboardPage({
 			courses: user.courses,
 		});
-		api.renderer.renderPreset({ body, preloadScript });
+		api.renderer!.renderPreset({ body, preloadScript });
 	},
 } satisfies PageRenderConfig;
