@@ -11,7 +11,7 @@ import { generateTreeTags } from '../../question/tag';
 import type { ImportHandlerPayload, QuestionImportQuery } from '../import';
 import extractQuestionsArchive from './prairielearn/extractArchive';
 import getLoadedQuestions, { type PLQuestionEntry } from './prairielearn/loadedQuestions';
-import getQuestionContent from './prairielearn/questionContent';
+import getMarkdownContent from './prairielearn/markdownContent';
 import syncPLCourses from './prairielearn/syncCourses';
 
 // TODO: Test concurrent imports
@@ -71,7 +71,7 @@ const handleImportPrairielearnQuestions: RouterRequestHandler<
 	let newQuestionPayloads;
 	try {
 		const questionPromises = loadedQuestions.map(({ id, qid, title, tags }) =>
-			getQuestionContent(id)
+			getMarkdownContent(id)
 				.then<PLQuestionEntry>((content) => {
 					console.log(
 						`Successfully fetched content for PL question #${id} - ${qid}: ${title}`

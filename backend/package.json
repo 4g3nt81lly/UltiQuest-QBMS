@@ -30,6 +30,8 @@
 		"nanoid": "^5.1.5",
 		"socket.io": "^4.8.1",
 		"socket.io-client": "^4.8.1",
+		"turndown": "^7.2.1",
+		"ubc-genai-toolkit-document-parsing": "^0.1.0",
 		"uuid": "^11.1.0"
 	},
 	"devDependencies": {
@@ -39,6 +41,7 @@
 		"@types/fs-extra": "^11.0.4",
 		"@types/jsonwebtoken": "^9.0.10",
 		"@types/node": "^24.2.1",
+		"@types/turndown": "^5.0.5",
 		"nodemon": "^3.1.10",
 		"prettier": "^3.6.2",
 		"ts-node": "^10.9.2",

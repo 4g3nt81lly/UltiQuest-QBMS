@@ -8,7 +8,7 @@ export type PLQuestionContentOptions = {
 	mode?: 'plain' | 'minified' | 'pretty';
 };
 
-export default async function getQuestionContent(
+export default async function getRenderedContent(
 	id: string,
 	options: PLQuestionContentOptions = {}
 ) {
