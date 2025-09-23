@@ -2,6 +2,10 @@ import { validate } from 'jsonschema';
 import type { ValidatorProps } from 'mongoose';
 import questionTreeTagSchema from '~/schemas/question/question-tree-tag.schema.json';
 
+export function isPresent<T>(data: T | null | undefined): data is T {
+	return data !== undefined && data !== null;
+}
+
 export function isPlainObject(object: any) {
 	return object?.constructor === Object;
 }

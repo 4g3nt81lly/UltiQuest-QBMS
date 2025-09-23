@@ -12,9 +12,10 @@ export default {
 	async handler(api) {
 		let user: DashboardPageUser;
 		try {
-			user = await this.backendAPI(api.request).get<DashboardPageUser>('/user', {
-				expectedStatusCodes: [StatusCodes.OK],
-			});
+			user = await this.backendAPI(api.request).get<DashboardPageUser>(
+				'/user?populate=courses',
+				{ expectedStatusCodes: [StatusCodes.OK] }
+			);
 		} catch (error: any) {
 			assertAPIResponseError(error, api);
 			if (redirectToLoginIfUnauthorized(error, api)) {

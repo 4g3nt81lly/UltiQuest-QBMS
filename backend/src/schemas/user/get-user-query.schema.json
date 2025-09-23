@@ -1,0 +1,30 @@
+{
+	"$schema": "https://json-schema.org/draft-07/schema",
+	"$id": "/v1/get-user-query.schema.json",
+	"description": "Schema for GET /user query parameters",
+	"type": "object",
+	"definitions": {
+		"populateKey": {
+			"type": "string",
+			"enum": ["courses"]
+		}
+	},
+	"properties": {
+		"exists": {
+			"type": ["string", "number", "boolean", "array", "object", "null"]
+		},
+		"populate": {
+			"oneOf": [
+				{ "type": "null" },
+				{ "$ref": "#/definitions/populateKey" },
+				{
+					"type": "array",
+					"items": {
+						"$ref": "#/definitions/populateKey"
+					}
+				}
+			]
+		}
+	},
+	"additionalProperties": false
+}
