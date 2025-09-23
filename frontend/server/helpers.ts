@@ -1,4 +1,5 @@
 import type { APIResponseError } from '@shared/errors/rest';
+import * as cheerio from 'cheerio';
 import { StatusCodes } from 'http-status-codes';
 import type { RequestHandlerAPI } from './types';
 
@@ -53,4 +54,15 @@ export function redirectToLoginIfUnauthorized(
 		return true;
 	}
 	return false;
+}
+
+export function processPLQuestionPage(html: string) {
+	const $ = cheerio.load(html);
+	// Remove extraneous PrairieLearn app components
+	const questionBody = $('form.question-form div.question-body').prop('outerHTML');
+	$('body').html(questionBody!);
+	// Ensure open new links in new tab
+	$('body a').prop('target', '_blank');
+	$('head').prepend('<base target="_blank" />');
+	return $.html();
 }

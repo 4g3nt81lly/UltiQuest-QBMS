@@ -32,6 +32,9 @@ const handleDeleteQuestion: RouterRequestHandler<
 	} catch (error) {
 		throw new InternalServerError();
 	}
+
+	// TODO: Also delete question files from PL course
+
 	response.status(StatusCodes.OK);
 	return question.toData();
 };

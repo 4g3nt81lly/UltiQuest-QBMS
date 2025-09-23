@@ -16,6 +16,9 @@ export const API_BASE_URL =
 export const SOCKET_BASE_URL =
 	process.env.VITE_SOCKET_BASE_URL ?? 'http://localhost:4000';
 
+export const PRAIRIELEARN_BASE_URL =
+	process.env.NODE_PRAIRIELEARN_BASE_URL ?? 'http://localhost:9000';
+
 /* Constants */
 
 export const Constants = {

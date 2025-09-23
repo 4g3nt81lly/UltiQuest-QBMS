@@ -5,12 +5,13 @@ import {
 	responseInterceptor,
 } from 'http-proxy-middleware';
 import { StatusCodes } from 'http-status-codes';
-import { API_BASE_URL, Constants } from './shared.ts';
+import { API_BASE_URL, Constants } from '../shared.ts';
 
 const cookieAccessTokenKey = Constants.COOKIE_ACCESS_TOKEN_KEY;
 
-export const restProxyMiddleware = createProxyMiddleware({
-	target: API_BASE_URL ?? 'http://localhost:4000/api/v1',
+// Forward REST API requests from the client to the backend server
+const restProxyMiddleware = createProxyMiddleware({
+	target: API_BASE_URL,
 	changeOrigin: true,
 	selfHandleResponse: true,
 	on: {
@@ -70,8 +71,4 @@ export const restProxyMiddleware = createProxyMiddleware({
 	},
 });
 
-export const socketProxyMiddleware = createProxyMiddleware({
-	target: API_BASE_URL ?? 'http://localhost:4000',
-	changeOrigin: true,
-	ws: true,
-});
+export default restProxyMiddleware;

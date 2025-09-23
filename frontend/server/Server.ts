@@ -1,19 +1,28 @@
 import type { APIRequestOptions } from '@shared/types/api';
 import type { Optional } from '@shared/types/utility';
+import axios from 'axios';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import express, { type Request, type Response } from 'express';
 import fs from 'fs';
 import { StatusCodes } from 'http-status-codes';
-import { resolve } from 'node:path';
+import path, { resolve } from 'node:path';
 import type { ServerEntry } from './entry-server.ts';
-import { render404Page, renderErrorPage } from './helpers.ts';
+import {
+	processPLQuestionPage,
+	render404Page,
+	renderErrorPage,
+} from './helpers.ts';
 import PageRenderer from './PageRenderer.ts';
-import { restProxyMiddleware, socketProxyMiddleware } from './proxies.ts';
+import plAssetsProxyMiddleware from './proxies/pl-assets.ts';
+import plQuestionPagesProxyMiddleware from './proxies/pl-question.ts';
+import restProxyMiddleware from './proxies/rest.ts';
+import socketProxyMiddleware from './proxies/socket.ts';
 import {
 	__server_dirname,
 	API_BASE_URL,
 	Constants,
+	PRAIRIELEARN_BASE_URL,
 	PRODUCTION,
 } from './shared.ts';
 import type { PageRenderConfig, RequestHandlerAPI } from './types.ts';
@@ -83,9 +92,15 @@ export default class Server {
 			this.app.use('/api/v1', restProxyMiddleware);
 			this.app.use('/socket.io', socketProxyMiddleware);
 
+			console.log('🪧  Configured API proxy to:', API_BASE_URL);
+
+			// This should be registered before the /assets middleware
+			this.app.use('/assets', plAssetsProxyMiddleware);
+			this.app.use('/pl/question/preview', plQuestionPagesProxyMiddleware);
+
 			console.log(
-				'🪧  Configured proxy to:',
-				API_BASE_URL ?? 'http://localhost:4000'
+				'🪧  Configured PrairieLearn proxy to:',
+				PRAIRIELEARN_BASE_URL
 			);
 		}
 	}
@@ -94,6 +109,8 @@ export default class Server {
 		for (const [path, renderConfig] of this.pageRenderConfigs.entries()) {
 			this.app.get(path, (req, res) => this.servePage(renderConfig, req, res));
 		}
+
+		this.app.use('/pl/question', this.servePLQuestionPage.bind(this));
 	}
 
 	private async preloadAssets() {
@@ -165,7 +182,26 @@ export default class Server {
 			response
 				.status(StatusCodes.INTERNAL_SERVER_ERROR)
 				.type('html')
-				.end(api.renderer.renderedHTML);
+				.end(api.renderer!.renderedHTML);
+		}
+	}
+
+	private async servePLQuestionPage(request: Request, response: Response) {
+		const qid = request.url;
+		try {
+			const plURL = path.join('/pl/course/1/course_admin/questions/qid', qid);
+			let { data: html } = await axios.get(
+				new URL(plURL, PRAIRIELEARN_BASE_URL).href,
+				{ validateStatus: (status) => status === StatusCodes.OK }
+			);
+			html = processPLQuestionPage(html);
+			response.status(StatusCodes.OK).type('html').end(html);
+		} catch (error) {
+			console.error(`Failed to find PL question with QID ${qid}:`, error);
+
+			const api = this.makeRequestHandlerAPI(request, response);
+			render404Page(api, `No PrairieLearn question with QID ${qid} was found.`);
+			response.status(api.status!).type('html').end(api.renderer!.renderedHTML);
 		}
 	}
 
