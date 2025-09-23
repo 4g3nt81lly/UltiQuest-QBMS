@@ -8,6 +8,7 @@ export type PLQuestionContentOptions = {
 	mode?: 'plain' | 'minified' | 'pretty';
 };
 
+// TODO: Return other HTML contents in addition to question body
 export default async function getRenderedContent(
 	id: string,
 	options: PLQuestionContentOptions = {}
