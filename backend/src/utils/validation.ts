@@ -31,3 +31,18 @@ export function validateQuestionTreeTags(value: any, props: ValidatorProps) {
 	}
 	return true;
 }
+
+export function validateQuestionMetadata(value: any, schema?: any) {
+	if (typeof value !== 'string') {
+		return false;
+	}
+	try {
+		const parsed = JSON.parse(value.trim());
+		if (schema) {
+			validate(parsed, schema, { throwFirst: true });
+		}
+		return true;
+	} catch {
+		return false;
+	}
+}

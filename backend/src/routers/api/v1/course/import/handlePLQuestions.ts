@@ -94,6 +94,7 @@ const handleImportPrairielearnQuestions: RouterRequestHandler<
 				contentType: QuestionContentType.HTML,
 				source: QuestionSourceType.PRAIRIELEARN,
 				sourceTags: question.tags,
+				metadata: JSON.stringify({ renderId: question.id }),
 			}));
 	} catch (error) {
 		console.error('Failed to fetch loaded questions and create documents:', error);
