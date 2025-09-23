@@ -4,9 +4,10 @@
 	"description": "Schema for metadata object associated with questions imported from PrairieLearn",
 	"type": "object",
 	"properties": {
-		"renderId": {
-			"type": "string"
+		"qid": {
+			"type": "string",
+			"minLength": 1
 		}
 	},
-	"required": ["renderId"]
+	"required": ["qid"]
 }

@@ -71,7 +71,7 @@ const handleImportPrairielearnQuestions: RouterRequestHandler<
 	let newQuestionPayloads;
 	try {
 		const questionPromises = loadedQuestions.map(({ id, qid, title, tags }) =>
-			getMarkdownContent(id)
+			getMarkdownContent(qid)
 				.then<PLQuestionEntry>((content) => {
 					console.log(
 						`Successfully fetched content for PL question #${id} - ${qid}: ${title}`
@@ -94,7 +94,7 @@ const handleImportPrairielearnQuestions: RouterRequestHandler<
 				contentType: QuestionContentType.HTML,
 				source: QuestionSourceType.PRAIRIELEARN,
 				sourceTags: question.tags,
-				metadata: JSON.stringify({ renderId: question.id }),
+				metadata: JSON.stringify({ qid: question.qid }),
 			}));
 	} catch (error) {
 		console.error('Failed to fetch loaded questions and create documents:', error);

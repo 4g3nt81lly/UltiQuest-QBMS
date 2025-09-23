@@ -8,6 +8,7 @@ export interface IQuestion {
 	source: QuestionSourceType;
 	sourceTags: string[];
 	treeTags: IQuestionTreeTag[];
+	metadata: any;
 	createdAt: string;
 	updatedAt: string;
 }
@@ -33,3 +34,7 @@ export interface IQuestionTreeTagNode {
 	description?: string;
 	children: IQuestionTreeTagNode[];
 }
+
+export type PLQuestionMetadata = {
+	qid: string;
+};

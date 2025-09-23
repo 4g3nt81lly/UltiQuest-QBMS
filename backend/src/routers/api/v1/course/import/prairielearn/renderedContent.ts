@@ -1,6 +1,8 @@
 import axios from 'axios';
 import * as cheerio from 'cheerio';
 import { minify, prettify, type UserConfig as HTMLfyConfig } from 'htmlfy';
+import { StatusCodes } from 'http-status-codes';
+import path from 'path';
 import { APIError } from '~/errors/api';
 import { PRAIRIELEARN_URI } from '~/shared/Environment';
 
@@ -10,18 +12,20 @@ export type PLQuestionContentOptions = {
 
 // TODO: Return other HTML contents in addition to question body
 export default async function getRenderedContent(
-	id: string,
+	qid: string,
 	options: PLQuestionContentOptions = {}
 ) {
 	const { mode = 'plain' } = options;
+	const questionURI = path.join('/pl/course/1/course_admin/questions/qid', qid);
 	const { data: questionPageHTML } = await axios.get(
-		new URL(`pl/course/1/question/${id}/preview`, PRAIRIELEARN_URI).href
+		new URL(questionURI, PRAIRIELEARN_URI).href,
+		{ validateStatus: (status) => status === StatusCodes.OK }
 	);
 	if (typeof questionPageHTML !== 'string') {
-		throw new APIError(`Question #${id} responded with invalid content.`);
+		throw new APIError(`PL question '${qid}' responded with invalid content.`);
 	}
 	const questionPage_$ = cheerio.load(questionPageHTML);
-	const questionBody = questionPage_$('div.question-block > div.question-body').html();
+	const questionBody = questionPage_$('form.question-form div.question-body').html();
 	if (questionBody === null) {
 		throw new APIError('Question body element not found.');
 	}

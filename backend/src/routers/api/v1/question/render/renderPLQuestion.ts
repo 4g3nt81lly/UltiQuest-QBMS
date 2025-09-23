@@ -3,19 +3,19 @@ import type { IQuestionSchema } from '~/schemas/question/Question';
 import getRenderedContent from '../../course/import/prairielearn/renderedContent';
 
 export default async function handleRenderPLQuestion(question: IQuestionSchema) {
-	let renderId: string;
+	let qid: string;
 	try {
-		renderId = JSON.parse(question.metadata)?.renderId;
+		qid = JSON.parse(question.metadata)?.qid;
 	} catch {
 		console.error('Broken question metadata:', question.metadata);
 		throw new InternalServerError();
 	}
-	if (typeof renderId !== 'string') {
-		console.error('Invalid renderId metadata, got:', renderId);
+	if (typeof qid !== 'string') {
+		console.error('Invalid PL QID metadata, got:', qid);
 		throw new InternalServerError();
 	}
 	try {
-		return await getRenderedContent(renderId);
+		return await getRenderedContent(qid);
 	} catch (error) {
 		console.error('Failed to get rendered HTML:', error);
 		throw new InternalServerError();

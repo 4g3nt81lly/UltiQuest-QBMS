@@ -3,7 +3,6 @@ import Constants from '~/shared/Constants';
 import { validateQuestionMetadata, validateQuestionTreeTags } from '~/utils/validation';
 import type { ISendableSchema, ITimestamped, ITimestampedSchema } from '../SchemaTypes';
 import type IQuestionTreeTag from './QuestionTreeTag';
-import plQuestionMetadataSchema from './pl-question-metadata.schema.json';
 
 // QuestionSourceType and QuestionContentType should be in sync with question.schema.json
 
@@ -27,7 +26,7 @@ export interface IQuestion extends ITimestamped {
 	readonly source: QuestionSourceType;
 	readonly sourceTags: string[];
 	readonly treeTags: IQuestionTreeTag[];
-	readonly metadata: string;
+	readonly metadata: any;
 }
 
 export interface IQuestionSchema extends ITimestampedSchema {
@@ -132,11 +131,7 @@ const QuestionSchema = new Schema<
 			required: [true, 'Question metadata is required.'],
 			validate: {
 				validator(value) {
-					let schema: any;
-					if (this.source === QuestionSourceType.PRAIRIELEARN) {
-						schema = plQuestionMetadataSchema;
-					}
-					return validateQuestionMetadata.call(this, value, schema);
+					return validateQuestionMetadata.call(this, value, this.source);
 				},
 				message: 'Invalid question metadata object.',
 			},
@@ -156,7 +151,7 @@ const QuestionSchema = new Schema<
 					source: this.source,
 					sourceTags: this.sourceTags,
 					treeTags: this.treeTags.map((treeTag) => JSON.parse(treeTag)),
-					metadata: this.metadata,
+					metadata: JSON.parse(this.metadata),
 					createdAt: this.createdAt,
 					updatedAt: this.updatedAt,
 				};
