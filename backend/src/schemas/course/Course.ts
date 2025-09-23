@@ -12,7 +12,7 @@ export interface ICourse extends ITimestamped {
 	readonly id: string;
 	readonly name: string;
 	readonly description: string;
-	readonly users: IUser[];
+	readonly users?: IUser[];
 	readonly questions?: IQuestion[];
 }
 
@@ -94,17 +94,22 @@ const CourseSchema = new Schema<
 		},
 		methods: {
 			toData(): ICourse {
-				const courseWithUsers = this.$assertPopulated<{
-					users: (IUserSchema & IUserSchemaMethods)[];
-				}>('users');
 				let course: ICourse = {
 					id: this._id.toHexString(),
 					name: this.name,
 					description: this.description,
-					users: courseWithUsers.users.map((user) => user.toData()),
 					createdAt: this.createdAt,
 					updatedAt: this.updatedAt,
 				};
+				if (this.populated('users')) {
+					const courseWithUsers = this.$assertPopulated<{
+						users: (IUserSchema & IUserSchemaMethods)[];
+					}>('users');
+					course = {
+						...course,
+						users: courseWithUsers.users.map((user) => user.toData()),
+					};
+				}
 				if (this.populated('questions')) {
 					const courseWithQuestions = this.$assertPopulated<{
 						questions: (IQuestionSchema & IQuestionSchemaMethods)[];

@@ -1,34 +1,34 @@
-import {
-	APIRequestCanceledError,
-	APIRequestError,
-	APIResponseError,
-} from '@client/errors/rest';
-import type {
-	APIEndpointError,
-	APIEndpointPayload,
-	APIEndpointResponse,
-	APIRequestOptions,
-	HttpMethods,
-} from '@client/types/api';
 import axios, {
 	type AxiosInstance,
 	type AxiosRequestConfig,
 	type AxiosResponse,
 	type CreateAxiosDefaults,
 } from 'axios';
+import {
+	APIRequestCanceledError,
+	APIRequestError,
+	APIResponseError,
+} from '../errors/rest';
+import type {
+	APIEndpointError,
+	APIEndpointPayload,
+	APIEndpointResponse,
+	APIRequestOptions,
+	HttpMethods,
+} from '../types/api';
 import { isPresent } from './helpers';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export class APIController {
-	private instances: Map<string, APIControllerInstance>;
+	private instances: Map<string, AxiosInstance>;
 
 	public constructor() {
 		this.instances = new Map();
 	}
 
 	static makeRequestConfig(
-		options: Partial<APIRequestOptions<any>>
+		options: APIRequestOptions
 	): AxiosRequestConfig<any> {
 		const config: AxiosRequestConfig = {
 			validateStatus(status) {
@@ -50,19 +50,20 @@ export class APIController {
 
 	public to(
 		baseURL: string,
-		options: CreateAxiosDefaults = {}
+		options: APIRequestOptions = {},
+		defaults: CreateAxiosDefaults = {}
 	): APIControllerInstance {
 		let instance = this.instances.get(baseURL);
 		if (!instance) {
-			const defaults: CreateAxiosDefaults = {
-				baseURL,
+			const axiosDefaults: CreateAxiosDefaults = {
 				withCredentials: true,
-				...options,
+				...defaults,
+				baseURL,
 			};
-			const axiosInstance = axios.create(defaults);
-			instance = new APIControllerInstance(axiosInstance);
+			instance = axios.create(axiosDefaults);
+			this.instances.set(baseURL, instance);
 		}
-		return instance;
+		return new APIControllerInstance(instance, options);
 	}
 
 	public get default() {
@@ -71,10 +72,12 @@ export class APIController {
 }
 
 class APIControllerInstance {
-	private readonly api: AxiosInstance;
+	readonly api: AxiosInstance;
+	options: AxiosRequestConfig;
 
-	constructor(instance: AxiosInstance) {
+	constructor(instance: AxiosInstance, options: APIRequestOptions = {}) {
 		this.api = instance;
+		this.options = APIController.makeRequestConfig(options);
 	}
 
 	private async invoke<T>(
@@ -84,7 +87,11 @@ class APIControllerInstance {
 	): Promise<T> {
 		let response: AxiosResponse<APIEndpointResponse<T>>;
 		try {
-			response = <any>await this.api[httpMethod].call(this.api, url, ...args);
+			response = (await this.api[httpMethod].call(
+				this.api,
+				url,
+				...args
+			)) as any;
 		} catch (error) {
 			if (axios.isCancel(error)) {
 				throw new APIRequestCanceledError('Request timed out.');
@@ -93,7 +100,7 @@ class APIControllerInstance {
 				const errorPayload = error.response?.data ?? {};
 				const { error: name, message } = errorPayload;
 				if (isPresent(name) && isPresent(message)) {
-					throw new APIResponseError(message, name);
+					throw new APIResponseError(error.status!, message, name);
 				}
 			}
 			throw new APIRequestError((error as Error).message);
@@ -103,50 +110,52 @@ class APIControllerInstance {
 			return data;
 		}
 		const { error, message } = response.data as APIEndpointError;
-		throw new APIResponseError(message, error);
+		throw new APIResponseError(response.status, message, error);
 	}
 
-	public async get<T, D = any>(
+	private getRequestConfig(options: APIRequestOptions): AxiosRequestConfig {
+		return {
+			...this.options,
+			...APIController.makeRequestConfig(options),
+		};
+	}
+
+	public async get<T>(
 		url: string,
-		options: Partial<APIRequestOptions<D>> = {}
+		options: APIRequestOptions = {}
 	): Promise<T> {
-		const requestConfig = APIController.makeRequestConfig(options);
-		return this.invoke('get', url, requestConfig);
+		return this.invoke('get', url, this.getRequestConfig(options));
 	}
 
 	public async post<T, D>(
 		url: string,
 		data?: D,
-		options: Partial<APIRequestOptions<D>> = {}
+		options: APIRequestOptions = {}
 	): Promise<T> {
-		const requestConfig = APIController.makeRequestConfig(options);
-		return this.invoke('post', url, data, requestConfig);
+		return this.invoke('post', url, data, this.getRequestConfig(options));
 	}
 
 	public async put<T, D>(
 		url: string,
 		data?: D,
-		options: Partial<APIRequestOptions<D>> = {}
+		options: APIRequestOptions = {}
 	): Promise<T> {
-		const requestConfig = APIController.makeRequestConfig(options);
-		return this.invoke('put', url, data, requestConfig);
+		return this.invoke('put', url, data, this.getRequestConfig(options));
 	}
 
 	public async patch<T, D>(
 		url: string,
 		data?: D,
-		options: Partial<APIRequestOptions<D>> = {}
+		options: APIRequestOptions = {}
 	): Promise<T> {
-		const requestConfig = APIController.makeRequestConfig(options);
-		return this.invoke('patch', url, data, requestConfig);
+		return this.invoke('patch', url, data, this.getRequestConfig(options));
 	}
 
 	public async delete<T, D>(
 		url: string,
-		options: Partial<APIRequestOptions<D>> = {}
+		options: APIRequestOptions = {}
 	): Promise<T> {
-		const requestConfig = APIController.makeRequestConfig(options);
-		return this.invoke('delete', url, requestConfig);
+		return this.invoke('delete', url, this.getRequestConfig(options));
 	}
 }
 

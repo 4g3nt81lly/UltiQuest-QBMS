@@ -15,10 +15,12 @@ const resolveOptions = {
 	alias: {
 		'@client': resolve(__dirname, 'client'),
 		'@server': resolve(__dirname, 'server'),
+		'@shared': resolve(__dirname, 'shared'),
 	},
 };
 
 // Add entry points
+// TODO: Support nested page directories
 const assetInput: Record<string, string> = {};
 const assetEntryFiles = fg.sync('*/index.html', { cwd: __pages_dirname });
 for (const assetEntryFile of assetEntryFiles) {
@@ -47,7 +49,7 @@ export default defineConfig({
 });
 
 function buildSSR(buildEnd?: (error?: Error) => Promise<void>): PluginOption {
-	const serverEntryFile = 'server/entry-server.tsx';
+	const serverEntryFile = 'server/entry-server.ts';
 
 	// Add SSR config files
 	const ssrConfigInput: Record<string, string> = {};

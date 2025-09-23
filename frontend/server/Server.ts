@@ -1,14 +1,21 @@
+import type { APIRequestOptions } from '@shared/types/api';
+import type { Optional } from '@shared/types/utility';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import express, { type Request, type Response } from 'express';
 import fs from 'fs';
 import { StatusCodes } from 'http-status-codes';
 import { resolve } from 'node:path';
-import type pageRenderFunctions from './entry-server.tsx';
-import { renderErrorPage } from './helpers.ts';
+import type { ServerEntry } from './entry-server.ts';
+import { render404Page, renderErrorPage } from './helpers.ts';
 import PageRenderer from './PageRenderer.ts';
 import { restProxyMiddleware, socketProxyMiddleware } from './proxies.ts';
-import { __server_dirname, API_BASE_URL, PRODUCTION } from './shared.ts';
+import {
+	__server_dirname,
+	API_BASE_URL,
+	Constants,
+	PRODUCTION,
+} from './shared.ts';
 import type { PageRenderConfig, RequestHandlerAPI } from './types.ts';
 
 const __dist_dirname = resolve(__server_dirname, '../dist');
@@ -20,9 +27,10 @@ type PagePath = string;
 type TemplateHTML = string;
 
 export default class Server {
-	private readonly app: express.Application;
+	protected readonly port: number;
+	protected readonly app: express.Application;
 
-	private render!: typeof pageRenderFunctions;
+	private entry!: ServerEntry;
 	private readonly pageRenderConfigs: Map<string, PageRenderConfig>;
 	private readonly templates: Map<PageId, TemplateHTML>;
 	private readonly routedTemplates: Map<PagePath, TemplateHTML>;
@@ -30,6 +38,11 @@ export default class Server {
 	private _isInitialized: boolean;
 
 	public constructor() {
+		let port = Number(process.env.PORT);
+		if (!Number.isInteger(port)) {
+			port = PRODUCTION ? 3000 : 5173;
+		}
+		this.port = port;
 		this.app = express();
 
 		this.pageRenderConfigs = new Map();
@@ -111,10 +124,10 @@ export default class Server {
 	}
 
 	private async loadEntryServerRenderFunctions() {
-		this.render = (
+		this.entry = (
 			await import(resolve(__dist_dirname, 'server/entry-server.js'))
 		).default;
-		console.log(`🔖 Loaded SSR renderer modules`);
+		console.log(`🔖 Loaded SSR modules`);
 	}
 
 	private async servePage(
@@ -163,10 +176,11 @@ export default class Server {
 	): RequestHandlerAPI {
 		const templates = this.templates;
 		return {
+			server: this,
+			entry: this.entry,
 			renderer: new PageRenderer(initialTemplate),
 			request,
 			response,
-			...this.render,
 			setPage(id) {
 				const templateHTML = templates.get(id)!;
 				this.renderer = new PageRenderer(templateHTML);
@@ -179,13 +193,7 @@ export default class Server {
 		this.app.use((request, response) => {
 			const errorTemplate = this.templates.get('error')!;
 			const api = this.makeRequestHandlerAPI(errorTemplate, request, response);
-			renderErrorPage(
-				api,
-				'UltiQuest - 404',
-				'404 Not Found',
-				'The page you are looking for does not exist.',
-				StatusCodes.NOT_FOUND
-			);
+			render404Page(api);
 			response.status(api.status!).type('html').end(api.renderer.renderedHTML);
 		});
 	}
@@ -206,5 +214,27 @@ export default class Server {
 
 	public get isInitialized(): boolean {
 		return this._isInitialized;
+	}
+
+	public get backendProxy() {
+		const uri = `http://localhost:${this.port}/api/v1`;
+		return this.entry.apiController.to(uri);
+	}
+
+	public backendAPI(request: Request) {
+		const accessToken: Optional<string> =
+			request.cookies[Constants.COOKIE_ACCESS_TOKEN_KEY];
+		// Request transformation is added to options (which is set only for requests sent from
+		// this particular controller instance) instead of defaults so the underlying axios instance
+		// with base URL set to API_BASE_URL doesn't capture the access token (which will be stale)
+		const options: APIRequestOptions = {};
+		if (accessToken) {
+			options.requestConfig = {
+				transformRequest(data, headers) {
+					headers.Authorization = `Bearer ${accessToken}`;
+				},
+			};
+		}
+		return this.entry.apiController.to(API_BASE_URL, options);
 	}
 }

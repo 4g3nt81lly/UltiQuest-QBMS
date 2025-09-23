@@ -1,4 +1,4 @@
-import type { SocketResponseError } from '@client/types/socket';
+import type { SocketResponseError } from '../types/socket';
 import { BaseError } from './base';
 
 export class SocketError extends BaseError {

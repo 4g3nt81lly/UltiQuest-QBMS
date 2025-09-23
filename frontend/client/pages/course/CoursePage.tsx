@@ -3,5 +3,16 @@ import { useReduxSelector } from '@client/utils/hooks';
 
 export default function CoursePage() {
 	const course = useReduxSelector<CoursePageStates>('course');
-	return <div>Course {course.id}</div>;
+	return (
+		<div className="flex flex-col gap-2">
+			<h1>{course.name} - Questions</h1>
+			<ol>
+				{course.questions.map((question) => (
+					<li key={question.id}>
+						<a href={`/question/${question.id}`}>{question.title}</a>
+					</li>
+				))}
+			</ol>
+		</div>
+	);
 }

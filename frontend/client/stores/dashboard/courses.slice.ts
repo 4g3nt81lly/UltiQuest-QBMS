@@ -1,9 +1,9 @@
 import { createSlice } from '@reduxjs/toolkit';
-import type { Courses } from './types';
+import type { DashboardPageCourses } from './types';
 
 const coursesSlice = createSlice({
 	name: 'courses',
-	initialState: <Courses>[],
+	initialState: <DashboardPageCourses>[],
 	reducers: {},
 });
 

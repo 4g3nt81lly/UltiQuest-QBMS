@@ -7,7 +7,8 @@
 		"baseUrl": ".",
 		"paths": {
 			"@client/*": ["client/*"],
-			"@server/*": ["server/*"]
+			"@server/*": ["server/*"],
+			"@shared/*": ["shared/*"]
 		},
 		"skipLibCheck": true,
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.client.tsbuildinfo",

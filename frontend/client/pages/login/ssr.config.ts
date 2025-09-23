@@ -5,7 +5,7 @@ export default {
 	path: '/login',
 	handler(api) {
 		// TODO: Redirect to dashboard if already logged in
-		const { body } = api.renderLoginPage();
+		const { body } = api.entry.render.renderLoginPage();
 		api.renderer.renderPreset({ body });
 	},
 } satisfies PageRenderConfig;

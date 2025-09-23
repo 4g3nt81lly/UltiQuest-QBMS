@@ -10,6 +10,12 @@ export class UnauthorizedRequestError extends RESTClientError {
 	}
 }
 
+export class RequestForbidden extends RESTClientError {
+	public constructor(message?: string) {
+		super(message ?? 'Forbidden.');
+	}
+}
+
 export class InvalidRequestError extends RESTClientError {
 	public constructor(message?: string) {
 		super(message ?? 'Invalid request.');

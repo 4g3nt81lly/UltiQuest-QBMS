@@ -1,5 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
-import type { IQuestion } from './types';
+import type { IQuestion } from '@shared/types/model/Question';
 
 const questionSlice = createSlice({
 	name: 'question',

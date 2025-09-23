@@ -1,5 +1,5 @@
-import type { Optional } from '@client/types/utility';
 import { Buffer } from 'buffer';
+import type { Optional } from '../types/utility';
 
 /* SSR Client */
 

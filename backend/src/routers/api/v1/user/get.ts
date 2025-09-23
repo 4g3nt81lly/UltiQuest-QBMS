@@ -1,3 +1,4 @@
+import { StatusCodes } from 'http-status-codes';
 import mongoose from 'mongoose';
 import { InternalServerError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
@@ -21,8 +22,10 @@ const handleGetUser: RouterRequestHandler<IUser> = async (request, response) => 
 		throw new InvalidRequestError('Invalid user credentials.');
 	}
 	try {
+		response.status(StatusCodes.OK);
 		return user.toData();
-	} catch {
+	} catch (error) {
+		console.error(error);
 		throw new InternalServerError();
 	}
 };

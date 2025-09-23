@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { InternalServerError } from '~/errors/api';
-import { InvalidRequestError, UnauthorizedRequestError } from '~/errors/rest';
+import { RequestForbidden, UnauthorizedRequestError } from '~/errors/rest';
 import User from '~/schemas/user/User';
 import { ACCESS_TOKEN_SECRET } from '~/shared/Environment';
 import Patterns from '~/shared/Patterns';
@@ -15,10 +15,10 @@ export function getAuthenticationPayload(
 		Patterns.AUTHORIZATION_HEADER
 	);
 	if (accessTokenMatch === undefined) {
-		throw new InvalidRequestError('Missing user credentials.');
+		throw new UnauthorizedRequestError('Missing user credentials.');
 	}
 	if (accessTokenMatch === null) {
-		throw new InvalidRequestError('Invalid authorization header.');
+		throw new UnauthorizedRequestError('Invalid authorization header.');
 	}
 	const { token } = accessTokenMatch.groups!;
 	const decodedPayload = jwt.verify(token, ACCESS_TOKEN_SECRET);
@@ -27,7 +27,7 @@ export function getAuthenticationPayload(
 		typeof decodedPayload.id !== 'string' ||
 		typeof decodedPayload.username !== 'string'
 	) {
-		throw new UnauthorizedRequestError('Invalid user credentials.');
+		throw new RequestForbidden('Invalid user credentials.');
 	}
 	const { id, username } = decodedPayload;
 	return { id, username, token };
@@ -46,7 +46,7 @@ export async function authenticateUser(
 		throw new InternalServerError();
 	}
 	if (userExists === null) {
-		throw new UnauthorizedRequestError();
+		throw new RequestForbidden();
 	}
 	// Pass user info downstream using locals
 	response.locals.user = <AuthUserInfo>{ id, username };

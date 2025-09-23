@@ -1,7 +1,6 @@
 import { StatusCodes } from 'http-status-codes';
 import mongoose from 'mongoose';
 import { InternalServerError, NotFoundError } from '~/errors/api';
-import { InvalidRequestError } from '~/errors/rest';
 import type { ICourse } from '~/schemas/course/Course';
 import Course from '~/schemas/course/Course';
 import type { AuthUserInfo } from '~/types/auth';
@@ -20,7 +19,7 @@ const handleGetCourse: RouterRequestHandler<ICourse, { courseId: string }> = asy
             .populate(['users', 'questions']);
 	} catch (error) {
 		if (error instanceof mongoose.Error.CastError) {
-			throw new InvalidRequestError('Invalid course ID.');
+			throw new NotFoundError('Invalid course ID.');
 		}
 		throw new InternalServerError();
 	}

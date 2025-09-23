@@ -1,6 +1,6 @@
-import { getPreloadedState } from '@client/utils/helpers';
 import { configureStore } from '@reduxjs/toolkit';
-import type { ICourse } from '../dashboard/types';
+import type { ICourse } from '@shared/types/model/Course';
+import { getPreloadedState } from '@shared/utils/helpers';
 import sliceReducers from './slice-reducers';
 
 export type CoursePageStates = {

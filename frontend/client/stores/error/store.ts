@@ -1,10 +1,10 @@
-import { getPreloadedState } from '@client/utils/helpers';
 import { configureStore } from '@reduxjs/toolkit';
+import { getPreloadedState } from '@shared/utils/helpers';
 import sliceReducers from './slice-reducers';
-import type { ErrorInfo } from './types';
+import type { ErrorPageInfo } from './types';
 
 export type ErrorPageStates = {
-	info: ErrorInfo;
+	info: ErrorPageInfo;
 };
 
 const store = configureStore<ErrorPageStates>({

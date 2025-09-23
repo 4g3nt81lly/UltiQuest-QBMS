@@ -1,10 +1,10 @@
-import { getPreloadedState } from '@client/utils/helpers';
 import { configureStore } from '@reduxjs/toolkit';
+import { getPreloadedState } from '@shared/utils/helpers';
 import sliceReducers from './slice-reducers';
-import type { Courses } from './types';
+import type { DashboardPageCourses } from './types';
 
 export type DashboardPageStates = {
-	courses: Courses;
+	courses: DashboardPageCourses;
 };
 
 const store = configureStore<DashboardPageStates>({

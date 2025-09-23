@@ -1,9 +1,9 @@
 import { createSlice } from '@reduxjs/toolkit';
-import type { ErrorInfo } from './types';
+import type { ErrorPageInfo } from './types';
 
 const infoSlice = createSlice({
 	name: 'info',
-	initialState: <ErrorInfo>{},
+	initialState: <ErrorPageInfo>{},
 	reducers: {},
 });
 

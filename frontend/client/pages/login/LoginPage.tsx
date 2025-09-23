@@ -1,5 +1,3 @@
-import type { Nullable } from '@client/types/utility';
-import apiController from '@client/utils/APIController';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import {
 	Button,
@@ -11,6 +9,8 @@ import {
 	Link,
 	Typography,
 } from '@mui/joy';
+import type { Nullable } from '@shared/types/utility';
+import apiController from '@shared/utils/APIController';
 import { StatusCodes } from 'http-status-codes';
 import { useState, type FormEvent } from 'react';
 

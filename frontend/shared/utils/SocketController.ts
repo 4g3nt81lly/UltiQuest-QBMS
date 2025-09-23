@@ -1,10 +1,10 @@
+import { io, type Socket } from 'socket.io-client';
 import {
 	SocketEmitResponseError,
 	SocketEmitTimeoutError,
-} from '@client/errors/socket';
-import type { Nullable } from '@client/types/utility';
-import { debugLog, isPresent } from '@client/utils/helpers';
-import { io, type Socket } from 'socket.io-client';
+} from '../errors/socket';
+import type { Nullable } from '../types/utility';
+import { debugLog, isPresent } from '../utils/helpers';
 
 const SOCKET_BASE_URL = import.meta.env.VITE_SOCKET_BASE_URL;
 const SOCKET_BASE_PATH = import.meta.env.VITE_SOCKET_BASE_PATH ?? '/socket.io';
