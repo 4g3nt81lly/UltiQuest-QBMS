@@ -19,6 +19,10 @@ export enum QuestionSourceType {
 	PRAIRIELEARN = 0,
 }
 
+export const questionSourceTypeNames: Record<QuestionSourceType, string> = {
+	[QuestionSourceType.PRAIRIELEARN]: 'PrairieLearn',
+};
+
 export enum QuestionContentType {
 	TEXT = 0,
 	MARKDOWN = 1,
