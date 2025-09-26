@@ -11,4 +11,6 @@ export interface ICourse {
 	updatedAt: string;
 }
 
+export type EditableCourse = Pick<ICourse, 'name' | 'description'>;
+
 export type Courses = ICourse[];

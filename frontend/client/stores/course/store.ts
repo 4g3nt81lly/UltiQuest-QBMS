@@ -13,3 +13,10 @@ const store = configureStore<CoursePageStates>({
 });
 
 export default store;
+
+export type CoursePageDispatch = typeof store.dispatch;
+
+export type CoursePageThunkAPI = {
+	state: CoursePageStates;
+	dispatch: CoursePageDispatch;
+};

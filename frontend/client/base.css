@@ -1,5 +1,6 @@
 @layer theme, base, mui, components, utilities;
-@import 'tailwindcss';
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 @reference 'tailwindcss';
 /* @plugin 'daisyui'; */
 
@@ -15,7 +16,7 @@
 }
 
 body {
-	@apply m-0 h-screen flex overflow-hidden;
+	@apply m-0 w-screen h-screen flex overflow-auto;
 }
 
 #root {
@@ -35,4 +36,14 @@ body {
 
 @utility panel-shadow {
 	box-shadow: 0 0 12px 0 rgba(0, 0, 0, 0.25);
+}
+
+@utility inset-shadow-light {
+	-webkit-box-shadow: inset 0px 0px 10px 0px rgba(0, 0, 0, 0.2);
+	box-shadow: inset 0px 0px 10px 0px rgba(0, 0, 0, 0.2);
+}
+
+@utility inset-shadow-soft {
+	-webkit-box-shadow: inset 0px 0px 8px 0px rgba(0, 0, 0, 0.5);
+	box-shadow: inset 0px 0px 8px 0px rgba(0, 0, 0, 0.5);
 }

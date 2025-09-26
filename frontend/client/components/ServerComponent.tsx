@@ -1,5 +1,4 @@
 import { StyledEngineProvider } from '@mui/material/styles';
-import React from 'react';
 
 export type ServerComponentProps = {
 	children: React.ReactNode;
@@ -7,8 +6,8 @@ export type ServerComponentProps = {
 
 export default function ServerComponent({ children }: ServerComponentProps) {
 	return (
-		<React.StrictMode>
-			<StyledEngineProvider enableCssLayer>{children}</StyledEngineProvider>
-		</React.StrictMode>
+		// <React.StrictMode>
+		<StyledEngineProvider enableCssLayer>{children}</StyledEngineProvider>
+		// </React.StrictMode>
 	);
 }

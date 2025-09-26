@@ -1,0 +1,5 @@
+@reference 'tailwindcss';
+
+.mdx-view blockquote {
+    @apply ml-0 pl-4 border-l-4 border-l-gray-300;
+}

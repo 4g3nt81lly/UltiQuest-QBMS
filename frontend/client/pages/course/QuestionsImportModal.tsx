@@ -127,7 +127,7 @@ export default function QuestionsImportModal({ courseId }: QuestionImportModalPr
 							{selectedFile.name}
 						</Chip>
 					)}
-					<hr className="mt-2 mb-5 border-gray-300" />
+					<hr className="mt-2 mb-5 w-full border-gray-300" />
 					<FormControl className="mb-3">
 						<Checkbox
 							label="Tag the questions"
@@ -152,6 +152,7 @@ export default function QuestionsImportModal({ courseId }: QuestionImportModalPr
 						disabled={selectedFile === null || isUploading}
 						className="mt-4"
 					>
+						{/* TODO: Spinner for uploading */}
 						{isUploading ? 'Uploading...' : 'Upload'}
 					</Button>
 					<Menu
