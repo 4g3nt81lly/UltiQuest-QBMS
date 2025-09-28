@@ -1,38 +1,36 @@
 import {
 	assertAPIResponseError,
 	redirectToLoginIfUnauthorized,
-	render404Page,
 } from '@server/helpers';
 import type { PageRenderConfig } from '@server/types';
 import type { ICourse } from '@shared/types/model/Course';
 import { StatusCodes } from 'http-status-codes';
 
 export default {
-	id: 'course',
 	path: '/course/:courseId',
-	async handler(api) {
-		const { courseId } = api.request.params;
+	async handler({ request, response, renderer }) {
+		const { courseId } = request.params;
 		let course: ICourse;
 		try {
-			course = await this.backendAPI(api.request).get<ICourse>(
+			course = await this.backendAPI(request).get<ICourse>(
 				`/course/${courseId}`,
 				{ expectedStatusCodes: [StatusCodes.OK] }
 			);
 		} catch (error: any) {
-			assertAPIResponseError(error, api);
-			if (redirectToLoginIfUnauthorized(error, api)) {
+			assertAPIResponseError(error, this.entry);
+			if (redirectToLoginIfUnauthorized(error, response)) {
 				return true;
 			}
 			if (error.status === StatusCodes.NOT_FOUND) {
-				return render404Page(api, error.message);
+				return this.send404Page(response, error.message);
 			}
 			throw error;
 		}
 
-		const { body, preloadScript } = api.entry.render.renderCoursePage({
+		const { body, preloadScript } = this.entry.render.renderCoursePage({
 			course,
 		});
-		api.renderer!.renderPreset({
+		renderer!.renderPreset({
 			title: `Course - ${course.name}`,
 			body,
 			preloadScript,

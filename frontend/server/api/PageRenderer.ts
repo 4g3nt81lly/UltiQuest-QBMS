@@ -1,4 +1,4 @@
-import type { PageRenderResult } from './types';
+import type { PageRenderResult } from '../types';
 
 export default class PageRenderer {
 	private html: string;

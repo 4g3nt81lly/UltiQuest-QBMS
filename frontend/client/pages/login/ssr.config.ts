@@ -2,18 +2,17 @@ import type { PageRenderConfig } from '@server/types';
 import { StatusCodes } from 'http-status-codes';
 
 export default {
-	id: 'login',
 	path: '/login',
-	async handler(api) {
+	async handler({ request, response, renderer }) {
 		try {
-			await this.backendAPI(api.request).get('/user?exists', {
+			await this.backendAPI(request).get('/user?exists', {
 				expectedStatusCodes: [StatusCodes.OK],
 			});
-			api.response.redirect('/dashboard');
+			response.redirect('/dashboard');
 			return true;
 		} catch {
-			const { body } = api.entry.render.renderLoginPage();
-			api.renderer!.renderPreset({ body });
+			const { body } = this.entry.render.renderLoginPage();
+			renderer!.renderPreset({ body });
 		}
 	},
 } satisfies PageRenderConfig;

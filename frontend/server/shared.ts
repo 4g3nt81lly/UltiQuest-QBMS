@@ -1,10 +1,15 @@
 import dotenv from 'dotenv';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 dotenv.config({ quiet: true });
 
-export const __server_dirname = dirname(fileURLToPath(import.meta.url));
+export const __src_server_dirname = dirname(fileURLToPath(import.meta.url));
+export const __src_dirname = resolve(__src_server_dirname, '..');
+export const __src_client_dirname = resolve(__src_dirname, 'client');
+export const __dist_dirname = resolve(__src_dirname, '../dist');
+export const __dist_client_dirname = resolve(__dist_dirname, 'client');
+export const __dist_server_dirname = resolve(__dist_dirname, 'server');
 
 /* Environment Variables */
 

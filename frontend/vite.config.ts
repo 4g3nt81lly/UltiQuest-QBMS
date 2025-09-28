@@ -8,96 +8,54 @@ import { build, defineConfig, type PluginOption } from 'vite';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const __pages_dirname = resolve(__dirname, 'client', 'pages');
 
-const PRODUCTION = process.env.NODE_ENV === 'production';
-
-// prettier-ignore
-const resolveOptions = {
-	alias: {
-		'@client': resolve(__dirname, 'client'),
-		'@server': resolve(__dirname, 'server'),
-		'@shared': resolve(__dirname, 'shared'),
-	},
-};
-
 // Add entry points
-// TODO: Support nested page directories
 const assetInput: Record<string, string> = {};
-const assetEntryFiles = fg.sync('*/index.html', { cwd: __pages_dirname });
+const assetEntryFiles = fg.sync('**/index.html', { cwd: __pages_dirname });
 for (const assetEntryFile of assetEntryFiles) {
-	const key = assetEntryFile.split('/')[0];
-	assetInput[key] = resolve(__pages_dirname, assetEntryFile);
+	const key = dirname(assetEntryFile);
+	assetInput[key] = resolve('/pages', assetEntryFile);
 }
-
-// FIXME: Environment variables are not re-injected on watch
 
 export default defineConfig({
 	appType: 'custom',
-	root: 'client',
 	plugins: [react(), tailwindcss(), buildSSR()],
-	resolve: resolveOptions,
-	build: {
-		rollupOptions: {
-			input: assetInput,
+	root: 'client',
+	resolve: {
+		alias: {
+			'@client': resolve(__dirname, 'client'),
+			'@server/helpers': resolve(__dirname, 'server/helpers'),
+			'@shared': resolve(__dirname, 'shared'),
 		},
+	},
+	build: {
+		rollupOptions: { input: assetInput },
 		outDir: '../dist/client',
 		emptyOutDir: true,
-		minify: PRODUCTION,
-		cssMinify: PRODUCTION,
-		watch: PRODUCTION ? null : {},
 	},
-	envDir: '../',
+	envDir: '..',
 });
 
-function buildSSR(buildEnd?: (error?: Error) => Promise<void>): PluginOption {
-	const serverEntryFile = 'server/entry-server.ts';
-
-	// Add SSR config files
-	const ssrConfigInput: Record<string, string> = {};
-	const ssrConfigFiles = fg.sync('**/ssr.config.ts', { cwd: __pages_dirname });
-	for (const ssrConfigFile of ssrConfigFiles) {
-		const outFile = ssrConfigFile.replace('/', '-').replace(/\.ts$/, '');
-		ssrConfigInput[outFile] = resolve(__pages_dirname, ssrConfigFile);
-	}
-
+function buildSSR(): PluginOption {
 	return {
 		name: 'build-ssr',
+		enforce: 'pre',
 		apply: 'build',
-		async buildStart() {
-			// Build SSR server entry
+		async configResolved(config) {
 			await build({
-				resolve: resolveOptions,
+				configFile: false,
+				resolve: config.resolve,
 				build: {
-					ssr: serverEntryFile,
+					ssr: true,
+					rollupOptions: {
+						input: ['server/entry-server.ts', 'server/main.ts'],
+					},
 					outDir: 'dist/server',
 					emptyOutDir: true,
-					minify: PRODUCTION,
-					cssMinify: PRODUCTION,
 				},
-				configFile: false,
-			});
-			// Watch SSR server entry for changes
-			if (!PRODUCTION) {
-				this.addWatchFile(resolve(__dirname, serverEntryFile));
-			}
-
-			// Build **/ssr.config.ts for dynamic imports
-			await build({
-				resolve: resolveOptions,
-				build: {
-					outDir: 'dist/server/configs',
-					emptyOutDir: true,
-					minify: PRODUCTION,
-					rollupOptions: {
-						input: ssrConfigInput,
-						output: {
-							entryFileNames: '[name].js',
-						},
-						preserveEntrySignatures: 'exports-only',
-					},
+				ssr: {
+					external: ['http', 'node:path', 'node:url'],
 				},
-				configFile: false,
 			});
 		},
-		buildEnd,
 	};
 }

@@ -2,6 +2,8 @@
 	"compilerOptions": {
 		"target": "ES2022",
 		"module": "ESNext",
+		"rootDirs": ["server", "shared"],
+		"outDir": "dist/server",
 		"lib": ["ES2022", "DOM", "DOM.Iterable"],
 		"types": ["node", "vite/client"],
 		"baseUrl": ".",
@@ -25,7 +27,8 @@
 
 		/* Linting */
 		"strict": true,
+		"resolveJsonModule": true,
 		"noUncheckedSideEffectImports": true
 	},
-	"include": ["server"]
+	"include": ["server"],
 }

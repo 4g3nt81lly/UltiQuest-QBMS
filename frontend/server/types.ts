@@ -1,9 +1,8 @@
 import type { AnyCallback, Nullable, Optional } from '@shared/types/utility';
 import type { Request, Response } from 'express';
 import type { StatusCodes } from 'http-status-codes';
-import type PageRenderer from './PageRenderer';
-import type Server from './Server';
-import type { ServerEntry } from './entry-server';
+import type PageRenderer from './api/PageRenderer';
+import type { Server } from './server';
 
 export interface PageRenderResult {
 	title?: string;
@@ -15,20 +14,17 @@ export interface PageRenderResult {
 
 export type RequestHandlerAPI = {
 	server: Server;
-	entry: ServerEntry;
 
-	renderer: Nullable<PageRenderer>;
 	readonly request: Request;
 	readonly response: Response;
-	status?: StatusCodes;
 
-	setPage(id: string): Nullable<PageRenderer>;
+	renderer: Nullable<PageRenderer>;
+	status?: StatusCodes;
 };
 
 export type HandlerShouldEnd = boolean;
 
 export interface PageRenderConfig {
-	readonly id: string;
 	readonly path?: string;
 
 	readonly handler?: AnyCallback<

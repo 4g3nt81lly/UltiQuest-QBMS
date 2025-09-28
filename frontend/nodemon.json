@@ -1,0 +1,12 @@
+{
+	"watch": ["server", "package.json", ".env"],
+	"ignore": ["server/pages", "server/types.ts", "server/entry-server.ts"],
+	"ext": "ts,json",
+	"env": {
+		"NODE_ENV": "development"
+	},
+	"execMap": {
+		"ts": "ts-node -r tsconfig-paths/register"
+	},
+	"signal": "SIGTERM"
+}

@@ -1,52 +1,59 @@
 import type { APIRequestOptions } from '@shared/types/api';
 import type { Optional } from '@shared/types/utility';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
 import axios from 'axios';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import express, { type Request, type Response } from 'express';
-import fs from 'fs';
+import fs from 'fs-extra';
+import type http from 'http';
 import { StatusCodes } from 'http-status-codes';
-import path, { resolve } from 'node:path';
-import type { ServerEntry } from './entry-server.ts';
+import path, { resolve as resolvePath } from 'node:path';
 import {
-	processPLQuestionPage,
-	render404Page,
-	renderErrorPage,
-} from './helpers.ts';
-import PageRenderer from './PageRenderer.ts';
+	createServer as createViteServer,
+	type PluginOption,
+	type ViteDevServer,
+} from 'vite';
+import PageRenderer from './api/PageRenderer.ts';
+import type { PageSourcePath, ServerEntry } from './entry-server.ts';
+import { processPLQuestionPage } from './helpers.ts';
 import plAssetsProxyMiddleware from './proxies/pl-assets.ts';
 import plQuestionPagesProxyMiddleware from './proxies/pl-question.ts';
 import restProxyMiddleware from './proxies/rest.ts';
 import socketProxyMiddleware from './proxies/socket.ts';
 import {
-	__server_dirname,
+	__dist_client_dirname,
+	__dist_server_dirname,
+	__src_client_dirname,
+	__src_dirname,
+	__src_server_dirname,
 	API_BASE_URL,
 	Constants,
 	PRAIRIELEARN_BASE_URL,
 	PRODUCTION,
 } from './shared.ts';
-import type { PageRenderConfig, RequestHandlerAPI } from './types.ts';
+import type { PageRenderConfig, RequestHandlerAPI } from './types';
 
-const __dist_dirname = resolve(__server_dirname, '../dist');
-const __client_dirname = resolve(__dist_dirname, 'client');
-const __pages_dirname = resolve(__client_dirname, 'pages');
+const serverEntryName = 'entry-server';
 
-type PageId = string;
-type PagePath = string;
+type PageRoutePath = string;
 type TemplateHTML = string;
 
-export default class Server {
-	protected readonly port: number;
-	protected readonly app: express.Application;
+export class Server {
+	readonly port: number;
+	readonly app: express.Application;
+	private httpServer?: http.Server;
+	private viteDevServer?: ViteDevServer;
 
-	private entry!: ServerEntry;
-	private readonly pageRenderConfigs: Map<string, PageRenderConfig>;
-	private readonly templates: Map<PageId, TemplateHTML>;
-	private readonly routedTemplates: Map<PagePath, TemplateHTML>;
+	entry!: ServerEntry;
+
+	readonly templates: Map<PageSourcePath, TemplateHTML>;
+	readonly routedTemplateSources: Map<PageRoutePath, PageSourcePath>;
 
 	private _isInitialized: boolean;
 
-	public constructor() {
+	constructor() {
 		let port = Number(process.env.PORT);
 		if (!Number.isInteger(port)) {
 			port = PRODUCTION ? 3000 : 5173;
@@ -54,40 +61,86 @@ export default class Server {
 		this.port = port;
 		this.app = express();
 
-		this.pageRenderConfigs = new Map();
 		this.templates = new Map();
-		this.routedTemplates = new Map();
-
-		this.configureMiddlewares();
+		this.routedTemplateSources = new Map();
 
 		this._isInitialized = false;
-
-		// Asynchronous initializations
-		(async () => {
-			await this.loadEntryServerRenderFunctions();
-			await this.preloadAssets();
-
-			this.configureRoutes();
-			this.configure404Handler();
-
-			this._isInitialized = true;
-		})();
+		this.initialize();
 	}
 
-	private configureMiddlewares() {
+	private async initialize() {
+		if (!PRODUCTION) {
+			await this.configureVite();
+		}
+
+		this.configureMiddleware();
+
+		await this.loadSSRModules();
+		await this.preloadTemplateAssets();
+
+		await this.configureRoutes();
+		this.configure404Handler();
+
+		this._isInitialized = true;
+	}
+
+	private async configureVite() {
+		this.viteDevServer = await createViteServer({
+			appType: 'custom',
+			configFile: false,
+			plugins: [react(), tailwindcss(), this.customHMRPlugin],
+			root: 'client',
+			resolve: {
+				alias: {
+					'@client': resolvePath(__src_dirname, 'client'),
+					'@shared': resolvePath(__src_dirname, 'shared'),
+					'@server/helpers': resolvePath(__src_dirname, 'server/helpers'),
+				},
+			},
+			server: {
+				middlewareMode: true,
+				hmr: {
+					port: this.port + 1,
+				},
+				allowedHosts: true,
+			},
+			clearScreen: false,
+		});
+	}
+
+	private get customHMRPlugin(): PluginOption {
+		// eslint-disable-next-line @typescript-eslint/no-this-alias
+		const thisServer = this;
+		return {
+			name: 'custom-hmr',
+			async hotUpdate(options) {
+				if (options.modules.length === 0) return;
+				switch (this.environment.name) {
+					case 'client':
+						await thisServer.preloadTemplateAssets(false);
+						this.info('hot updated template assets');
+						break;
+					case 'ssr':
+						await thisServer.loadSSRModules(false);
+						this.info('reloaded SSR modules');
+						break;
+				}
+			},
+		};
+	}
+
+	private configureMiddleware() {
 		this.app.use(cookieParser());
 
-		this.configureProxies();
+		this.configureProxyMiddleware();
+
+		this.configureAssetsMiddleware();
 
 		this.app.use(compression());
-		this.app.use(
-			'/assets',
-			express.static(resolve(__client_dirname, 'assets'))
-		);
 	}
 
-	private configureProxies() {
-		// Once deployed to production, proxy to backend server is not necessary
+	private configureProxyMiddleware() {
+		// TODO: Whether proxy is necessary should depend on another env variable
 		if (!PRODUCTION) {
 			this.app.use('/api/v1', restProxyMiddleware);
 			this.app.use('/socket.io', socketProxyMiddleware);
@@ -105,46 +158,76 @@ export default class Server {
 		}
 	}
 
-	private configureRoutes() {
-		for (const [path, renderConfig] of this.pageRenderConfigs.entries()) {
+	private async configureAssetsMiddleware() {
+		if (PRODUCTION) {
+			this.app.use(
+				'/assets',
+				express.static(resolvePath(__dist_client_dirname, 'assets'))
+			);
+		} else {
+			this.app.use(this.viteDevServer!.middlewares);
+		}
+	}
+
+	private async loadSSRModules(verbose: boolean = true) {
+		if (PRODUCTION) {
+			this.entry = (
+				await import(
+					resolvePath(__dist_server_dirname, `${serverEntryName}.js`)
+				)
+			).default;
+		} else {
+			this.entry = (
+				await this.viteDevServer!.ssrLoadModule(
+					resolvePath(__src_server_dirname, `${serverEntryName}.ts`),
+					{ fixStacktrace: true }
+				)
+			).default;
+		}
+		if (verbose) {
+			console.log('🔖 Loaded SSR modules');
+		}
+	}
+
+	private async preloadTemplateAssets(verbose: boolean = true) {
+		const templatePagesDir = resolvePath(
+			PRODUCTION ? __dist_client_dirname : __src_client_dirname,
+			'pages'
+		);
+		const templateLoadPromises: Promise<void>[] = [];
+
+		// prettier-ignore
+		for (const [sourcePath, config] of Object.entries(this.entry.renderConfigs)) {
+			// Using sourcePath configured in entry-server.ts as relative path component
+			const promise = fs.readFile(
+				resolvePath(templatePagesDir, sourcePath, 'index.html'),
+				'utf-8'
+			);
+			templateLoadPromises.push(
+				promise.then((templateHTML) => {
+					this.templates.set(sourcePath, templateHTML);
+					if (!verbose) return;
+					if (config.path) {
+						this.routedTemplateSources.set(config.path, sourcePath);
+						console.log(
+							`💿 Loaded routed assets for '${sourcePath}' at ${config.path}`
+						);
+					} else {
+						console.log(`💿 Loaded assets for '${sourcePath}'`);
+					}
+				})
+			);
+		}
+		await Promise.all(templateLoadPromises);
+	}
+
+	private async configureRoutes() {
+		for (const [path, sourceId] of this.routedTemplateSources.entries()) {
+			const renderConfig = this.entry.renderConfigs[sourceId];
 			this.app.get(path, (req, res) => this.servePage(renderConfig, req, res));
 		}
 
 		this.app.use('/pl/question', this.servePLQuestionPage.bind(this));
-	}
-
-	private async preloadAssets() {
-		const renderConfigsDir = resolve(__dist_dirname, 'server/configs');
-		for (const file of fs.readdirSync(renderConfigsDir)) {
-			const renderConfigFilePattern = /^(?<page>[\w-]+)-ssr\.config\.js$/;
-			const match = renderConfigFilePattern.exec(file);
-			if (match === null) continue;
-			const { page } = match.groups!;
-
-			const renderConfigFile = resolve(renderConfigsDir, file);
-			const renderConfig = (await import(renderConfigFile))
-				.default as PageRenderConfig;
-			const templateHTMLPath = resolve(__pages_dirname, page, 'index.html');
-			const templateHTML = fs.readFileSync(templateHTMLPath, 'utf-8');
-
-			this.templates.set(renderConfig.id, templateHTML);
-			if (renderConfig.path) {
-				this.pageRenderConfigs.set(renderConfig.path, renderConfig);
-				this.routedTemplates.set(renderConfig.path, templateHTML);
-				console.log(
-					`💿 Loaded routed assets for '${renderConfig.id}' at ${renderConfig.path}`
-				);
-			} else {
-				console.log(`💿 Loaded assets for '${renderConfig.id}' from /${page}`);
-			}
-		}
-	}
-
-	private async loadEntryServerRenderFunctions() {
-		this.entry = (
-			await import(resolve(__dist_dirname, 'server/entry-server.js'))
-		).default;
-		console.log(`🔖 Loaded SSR modules`);
 	}
 
 	private async servePage(
@@ -152,7 +235,15 @@ export default class Server {
 		request: Request,
 		response: Response
 	) {
-		const templateHTML = this.routedTemplates.get(renderConfig.path!)!;
+		const routePath = renderConfig.path!;
+		const templateSourceId = this.routedTemplateSources.get(routePath)!;
+		let templateHTML = this.templates.get(templateSourceId)!;
+		if (!PRODUCTION) {
+			templateHTML = await this.viteDevServer!.transformIndexHtml(
+				'/',
+				templateHTML
+			);
+		}
 		const api = this.makeRequestHandlerAPI(request, response, templateHTML);
 		try {
 			let shouldEnd = renderConfig.handler!.bind(this)(api);
@@ -173,16 +264,12 @@ export default class Server {
 			const error = err as Error;
 			console.error('Failed to render page:', error.stack);
 
-			renderErrorPage(
-				api,
+			this.sendErrorPage(
+				response,
 				'UltiQuest - Error',
 				`500 Internal Server Error`,
 				error.stack ?? 'An unexpected error has occurred.'
 			);
-			response
-				.status(StatusCodes.INTERNAL_SERVER_ERROR)
-				.type('html')
-				.end(api.renderer!.renderedHTML);
 		}
 	}
 
@@ -199,10 +286,48 @@ export default class Server {
 		} catch (error) {
 			console.error(`Failed to find PL question with QID ${qid}:`, error);
 
-			const api = this.makeRequestHandlerAPI(request, response);
-			render404Page(api, `No PrairieLearn question with QID ${qid} was found.`);
-			response.status(api.status!).type('html').end(api.renderer!.renderedHTML);
+			this.send404Page(
+				response,
+				`No PrairieLearn question with QID ${qid} was found.`
+			);
 		}
+	}
+
+	async sendErrorPage(
+		response: Response,
+		title: string,
+		error: string,
+		message: string,
+		status: StatusCodes = StatusCodes.INTERNAL_SERVER_ERROR
+	) {
+		let errorPageTemplate = this.templates.get('error')!;
+		if (!PRODUCTION) {
+			errorPageTemplate = await this.viteDevServer!.transformIndexHtml(
+				'/',
+				errorPageTemplate
+			);
+		}
+		const errorPageRenderer = new PageRenderer(errorPageTemplate);
+		const { body, preloadScript } = this.entry.render.renderErrorPage({
+			info: { title: error, message },
+		});
+		errorPageRenderer.renderPreset({
+			title,
+			body,
+			preloadScript,
+		});
+		response.status(status).type('html').end(errorPageRenderer.renderedHTML);
+		return true;
+	}
+
+	async send404Page(response: Response, message?: string) {
+		return this.sendErrorPage(
+			response,
+			'UltiQuest - 404',
+			'404 Not Found',
+			message ?? 'The page you are looking for does not exist.',
+			StatusCodes.NOT_FOUND
+		);
 	}
 
 	private makeRequestHandlerAPI(
@@ -210,53 +335,65 @@ export default class Server {
 		response: Response,
 		initialTemplate?: string
 	): RequestHandlerAPI {
-		const templates = this.templates;
 		return {
 			server: this,
-			entry: this.entry,
-			renderer: initialTemplate ? new PageRenderer(initialTemplate) : null,
 			request,
 			response,
-			setPage(id) {
-				const templateHTML = templates.get(id)!;
-				this.renderer = new PageRenderer(templateHTML);
-				return this.renderer;
-			},
+			renderer: initialTemplate ? new PageRenderer(initialTemplate) : null,
 		};
 	}
 
 	private configure404Handler() {
-		this.app.use((request, response) => {
-			const api = this.makeRequestHandlerAPI(request, response);
-			render404Page(api);
-			response.status(api.status!).type('html').end(api.renderer!.renderedHTML);
-		});
+		this.app.use((_request, response) => this.send404Page(response));
 	}
 
-	public start() {
+	async start() {
 		const port = process.env.PORT ?? (PRODUCTION ? 3000 : 5173);
-		if (!this.isInitialized) {
-			return setTimeout(this.start.bind(this));
-		}
-		this.app.listen(port, (error) => {
-			if (error) {
-				console.log('❌ Unable to start frontend server:', error);
-			} else {
-				console.log(`✅ Frontend server ready, listening on port ${port}`);
+		return new Promise<void>((resolve, reject) => {
+			if (!this.isInitialized) {
+				return setTimeout(() => {
+					this.start().then(resolve).catch(reject);
+				});
 			}
+			this.httpServer = this.app.listen(port, (error) => {
+				if (error) {
+					console.error('❌ Unable to start frontend server:', error);
+					this.httpServer = undefined;
+					reject(error);
+				} else {
+					console.log(`✅ Frontend server ready, listening on port ${port}`);
+					resolve();
+				}
+			});
 		});
 	}
 
-	public get isInitialized(): boolean {
+	async stop() {
+		await this.viteDevServer?.close();
+		return new Promise<void>((resolve, reject) => {
+			this.httpServer?.closeAllConnections();
+			this.httpServer?.close((error) => {
+				if (error) {
+					console.error('❌ Unable to stop frontend server:', error);
+					reject(error);
+				} else {
+					console.log(`👋 Frontend server stopped, bye!`);
+					resolve();
+				}
+			});
+		});
+	}
+
+	get isInitialized(): boolean {
 		return this._isInitialized;
 	}
 
-	public get backendProxy() {
+	get backendProxy() {
 		const uri = `http://localhost:${this.port}/api/v1`;
 		return this.entry.apiController.to(uri);
 	}
 
-	public backendAPI(request: Request) {
+	backendAPI(request: Request) {
 		const accessToken: Optional<string> =
 			request.cookies[Constants.COOKIE_ACCESS_TOKEN_KEY];
 		// Request transformation is added to options (which is set only for requests sent from
@@ -273,3 +410,5 @@ export default class Server {
 		return this.entry.apiController.to(API_BASE_URL, options);
 	}
 }
+
+export default new Server();
