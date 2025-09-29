@@ -8,32 +8,32 @@ import { StatusCodes } from 'http-status-codes';
 
 export default {
 	path: '/course/:courseId',
-	async handler({ request, response, renderer }) {
+	async handler({ server, request, response, renderer, processor }) {
 		const { courseId } = request.params;
 		let course: ICourse;
 		try {
-			course = await this.backendAPI(request).get<ICourse>(
-				`/course/${courseId}`,
-				{ expectedStatusCodes: [StatusCodes.OK] }
-			);
+			course = await server
+				.backendAPI(request)
+				.get<ICourse>(`/course/${courseId}`, {
+					expectedStatusCodes: [StatusCodes.OK],
+				});
 		} catch (error: any) {
-			assertAPIResponseError(error, this.entry);
-			if (redirectToLoginIfUnauthorized(error, response)) {
-				return true;
-			}
+			assertAPIResponseError(error, this);
 			if (error.status === StatusCodes.NOT_FOUND) {
-				return this.send404Page(response, error.message);
+				return server.send404Page(response, error.message);
+			}
+			if (redirectToLoginIfUnauthorized(error, response)) {
+				return;
 			}
 			throw error;
 		}
 
-		const { body, preloadScript } = this.entry.render.renderCoursePage({
-			course,
-		});
-		renderer!.renderPreset({
+		const { body, preloadScript } = renderer.renderCoursePage({ course });
+		processor!.populatePreset({
 			title: `Course - ${course.name}`,
 			body,
 			preloadScript,
 		});
+		this.sendPage();
 	},
 } satisfies PageRenderConfig;

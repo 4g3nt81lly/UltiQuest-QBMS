@@ -1,28 +1,28 @@
 import type { PageRenderResult } from '../types';
 
-export default class PageRenderer {
+export default class PageProcessor {
 	private html: string;
 
-	public constructor(templateHTML: string) {
+	constructor(templateHTML: string) {
 		this.html = templateHTML;
 	}
 
-	public get renderedHTML() {
+	get processedHTML() {
 		return this.html;
 	}
 
-	public renderPreset(renderResult: Partial<PageRenderResult>) {
+	populatePreset(renderResult: Partial<PageRenderResult>) {
 		const { title, head, body, preloadScript } = renderResult;
-		if (title) {
+		if (title !== undefined) {
 			this.html = this.html.replace('<!--TITLE-->', () => title);
 		}
-		if (head) {
+		if (head !== undefined) {
 			this.html = this.html.replace('<!--HEAD-->', () => head);
 		}
-		if (body) {
+		if (body !== undefined) {
 			this.html = this.html.replace('<!--BODY-->', () => body);
 		}
-		if (preloadScript) {
+		if (preloadScript !== undefined) {
 			this.html = this.html.replace(
 				'<!--PRELOAD-SCRIPT-->',
 				() => preloadScript

@@ -2,7 +2,7 @@ import type { APIResponseError } from '@shared/errors/rest';
 import * as cheerio from 'cheerio';
 import type { Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
-import type { ServerEntry } from './entry-server';
+import type { RequestHandlerAPI } from './types';
 
 export async function timeAsync(callback: () => Promise<any>) {
 	const startTime = performance.now();
@@ -13,9 +13,9 @@ export async function timeAsync(callback: () => Promise<any>) {
 
 export function assertAPIResponseError(
 	error: any,
-	entry: ServerEntry
+	api: RequestHandlerAPI
 ): error is APIResponseError {
-	if (!(error instanceof entry.error.APIResponseError)) {
+	if (!(error instanceof api.server.entry.error.APIResponseError)) {
 		throw error;
 	}
 	return true;

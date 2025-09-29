@@ -8,27 +8,27 @@ import { StatusCodes } from 'http-status-codes';
 
 export default {
 	path: '/question/:questionId', // TODO: question should route to course/:courseId/question/:questionId
-	async handler({ request, response, renderer }) {
+	async handler({ server, request, response, renderer, processor }) {
 		const { questionId } = request.params;
 		let question: IQuestion;
 		try {
-			question = await this.backendAPI(request).get<IQuestion>(
-				`/question/${questionId}`,
-				{ expectedStatusCodes: [StatusCodes.OK] }
-			);
+			question = await server
+				.backendAPI(request)
+				.get<IQuestion>(`/question/${questionId}`, {
+					expectedStatusCodes: [StatusCodes.OK],
+				});
 		} catch (error: any) {
-			assertAPIResponseError(error, this.entry);
+			assertAPIResponseError(error, this);
 			if (redirectToLoginIfUnauthorized(error, response)) {
-				return true;
+				return;
 			}
 			if (error.status === StatusCodes.NOT_FOUND) {
-				return this.send404Page(response, error.message);
+				return server.send404Page(response, error.message);
 			}
 			throw error;
 		}
-		const { body, preloadScript } = this.entry.render.renderQuestionPage({
-			question,
-		});
-		renderer!.renderPreset({ title: question.title, body, preloadScript });
+		const { body, preloadScript } = renderer.renderQuestionPage({ question });
+		processor!.populatePreset({ title: question.title, body, preloadScript });
+		this.sendPage();
 	},
 } satisfies PageRenderConfig;

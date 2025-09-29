@@ -3,16 +3,16 @@ import { StatusCodes } from 'http-status-codes';
 
 export default {
 	path: '/login',
-	async handler({ request, response, renderer }) {
+	async handler({ server, request, response, renderer, processor }) {
 		try {
-			await this.backendAPI(request).get('/user?exists', {
+			await server.backendAPI(request).get('/user?exists', {
 				expectedStatusCodes: [StatusCodes.OK],
 			});
 			response.redirect('/dashboard');
-			return true;
 		} catch {
-			const { body } = this.entry.render.renderLoginPage();
-			renderer!.renderPreset({ body });
+			const { body } = renderer.renderLoginPage();
+			processor!.populatePreset({ body });
+			this.sendPage();
 		}
 	},
 } satisfies PageRenderConfig;

@@ -8,23 +8,25 @@ import { StatusCodes } from 'http-status-codes';
 
 export default {
 	path: '/dashboard',
-	async handler({ request, response, renderer }) {
+	async handler({ server, request, response, processor, renderer }) {
 		let user: DashboardPageUser;
 		try {
-			user = await this.backendAPI(request).get<DashboardPageUser>(
-				'/user?populate=courses',
-				{ expectedStatusCodes: [StatusCodes.OK] }
-			);
+			user = await server
+				.backendAPI(request)
+				.get<DashboardPageUser>('/user?populate=courses', {
+					expectedStatusCodes: [StatusCodes.OK],
+				});
 		} catch (error: any) {
-			assertAPIResponseError(error, this.entry);
+			assertAPIResponseError(error, this);
 			if (redirectToLoginIfUnauthorized(error, response)) {
-				return true;
+				return;
 			}
 			throw error;
 		}
-		const { body, preloadScript } = this.entry.render.renderDashboardPage({
+		const { body, preloadScript } = renderer.renderDashboardPage({
 			courses: user.courses,
 		});
-		renderer!.renderPreset({ body, preloadScript });
+		processor!.populatePreset({ body, preloadScript });
+		this.sendPage();
 	},
 } satisfies PageRenderConfig;

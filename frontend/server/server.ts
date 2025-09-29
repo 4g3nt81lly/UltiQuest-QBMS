@@ -15,7 +15,7 @@ import {
 	type PluginOption,
 	type ViteDevServer,
 } from 'vite';
-import PageRenderer from './api/PageRenderer.ts';
+import PageProcessor from './api/PageProcessor.ts';
 import type { PageSourcePath, ServerEntry } from './entry-server.ts';
 import { processPLQuestionPage } from './helpers.ts';
 import plAssetsProxyMiddleware from './proxies/pl-assets.ts';
@@ -42,7 +42,7 @@ type TemplateHTML = string;
 
 export class Server {
 	readonly port: number;
-	readonly app: express.Application;
+	private readonly app: express.Application;
 	private httpServer?: http.Server;
 	private viteDevServer?: ViteDevServer;
 
@@ -246,15 +246,12 @@ export class Server {
 		}
 		const api = this.makeRequestHandlerAPI(request, response, templateHTML);
 		try {
-			let shouldEnd = renderConfig.handler!.bind(this)(api);
+			let shouldEnd = renderConfig.handler!.bind(api)(api);
 			if (shouldEnd instanceof Promise) {
 				shouldEnd = await shouldEnd;
 			}
-			if (!shouldEnd) {
-				response.status(api.status ?? StatusCodes.OK);
-				response.type('html').end(api.renderer!.renderedHTML);
-			}
 		} catch (err: any) {
+			// TODO: Implement more fine-grained error handling
 			let shouldAbort = renderConfig.handleError?.bind(this)(err);
 			if (shouldAbort instanceof Promise) {
 				shouldAbort = await shouldAbort;
@@ -307,17 +304,16 @@ export class Server {
 				errorPageTemplate
 			);
 		}
-		const errorPageRenderer = new PageRenderer(errorPageTemplate);
+		const errorPageProcessor = new PageProcessor(errorPageTemplate);
 		const { body, preloadScript } = this.entry.render.renderErrorPage({
 			info: { title: error, message },
 		});
-		errorPageRenderer.renderPreset({
+		errorPageProcessor.populatePreset({
 			title,
 			body,
 			preloadScript,
 		});
-		response.status(status).type('html').end(errorPageRenderer.renderedHTML);
-		return true;
+		response.status(status).type('html').end(errorPageProcessor.processedHTML);
 	}
 
 	async send404Page(response: Response, message?: string) {
@@ -339,7 +335,19 @@ export class Server {
 			server: this,
 			request,
 			response,
-			renderer: initialTemplate ? new PageRenderer(initialTemplate) : null,
+			renderer: this.entry.render,
+			processor: initialTemplate ? new PageProcessor(initialTemplate) : null,
+			status: StatusCodes.OK,
+			setStatus(status) {
+				this.status = status;
+				return this;
+			},
+			sendPage(html) {
+				if (typeof html !== 'string') {
+					html = this.processor?.processedHTML ?? '';
+				}
+				response.status(this.status).type('html').end(html);
+			},
 		};
 	}
 
