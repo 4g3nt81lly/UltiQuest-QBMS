@@ -13,6 +13,8 @@ export interface IQuestion {
 	updatedAt: string;
 }
 
+export type IQuestionId = IQuestion['id'];
+
 export type Questions = IQuestion[];
 
 export enum QuestionSourceType {

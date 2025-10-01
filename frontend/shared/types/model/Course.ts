@@ -1,4 +1,4 @@
-import type { IQuestion } from './Question';
+import type { Questions } from './Question';
 import type { IUser } from './User';
 
 export interface ICourse {
@@ -6,7 +6,7 @@ export interface ICourse {
 	name: string;
 	description: string;
 	users: IUser[];
-	questions: IQuestion[];
+	questions: Questions;
 	createdAt: string;
 	updatedAt: string;
 }
