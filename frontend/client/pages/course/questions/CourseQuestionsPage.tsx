@@ -20,7 +20,10 @@ export default function CourseQuestionsPage() {
 
 	return (
 		<div className="flex flex-col">
-			<Breadcrumbs separator={<ChevronRightIcon color="disabled" />} className="gap-1">
+			<Breadcrumbs
+				separator={<ChevronRightIcon color="disabled" />}
+				className="sticky top-0 z-10000 gap-1 bg-white"
+			>
 				<Link href="/dashboard" color="neutral">
 					Dashboard
 				</Link>

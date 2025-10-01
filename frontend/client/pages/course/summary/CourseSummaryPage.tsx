@@ -20,7 +20,10 @@ export default function CourseSummaryPage() {
 
 	return (
 		<div className="flex flex-col">
-			<Breadcrumbs separator={<ChevronRightIcon color="disabled" />} className="gap-1">
+			<Breadcrumbs
+				separator={<ChevronRightIcon color="disabled" />}
+				className="sticky top-0 gap-1 bg-white z-10000"
+			>
 				<Link href="/dashboard" color="neutral">
 					Dashboard
 				</Link>

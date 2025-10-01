@@ -164,7 +164,7 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 					/>
 				</div>
 				{totalNodeCount > 0 && (
-					<div className="inset-shadow-light flex h-[75vh] w-full rounded-md">
+					<div className="inset-shadow-light flex h-[50vh] w-full rounded-md">
 						<TreeTagsGraphView treeTagComponents={treeTagComponents} />
 					</div>
 				)}
