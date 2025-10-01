@@ -1,5 +1,6 @@
 import { StatusCodes } from 'http-status-codes';
 import { validate } from 'jsonschema';
+import { NoOperationError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
 import { QuestionSourceType } from '~/schemas/question/Question';
 import questionImportSchema from '~/schemas/question/question-import.schema.json';
@@ -41,15 +42,11 @@ const handleImportQuestions: RouterRequestHandler<
 		result = await result;
 	}
 	const { count } = result;
-	let message: string;
 	if (count === 0) {
-		message = 'No valid questions to import.';
-		response.status(StatusCodes.OK);
-	} else {
-		message = `Successfully imported ${count} PrairieLearn questions.`;
-		response.status(StatusCodes.CREATED);
+		throw new NoOperationError('No valid questions to import.');
 	}
-	return { message };
+	response.status(StatusCodes.CREATED);
+	return { message: `Successfully imported ${count} PrairieLearn questions.` };
 };
 
 export default handleImportQuestions;

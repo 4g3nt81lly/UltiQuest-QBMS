@@ -41,8 +41,7 @@
 				"json_comment",
 				"name",
 				"number"
-			],
-			"additionalProperties": false
+			]
 		}
 	},
 	"properties": {
@@ -112,8 +111,7 @@
 						"type": ["string", "null"]
 					}
 				},
-				"required": ["course_id", "description", "id", "name"],
-				"additionalProperties": false
+				"required": ["course_id", "description", "id", "name"]
 			}
 		},
 		"assessments": {
@@ -141,8 +139,7 @@
 				"course_instance_id",
 				"label",
 				"share_source_publicly"
-			],
-			"additionalProperties": false
+			]
 		}
 	},
 	"required": [
@@ -157,6 +154,5 @@
 		"tags",
 		"share_publicly",
 		"share_source_publicly"
-	],
-	"additionalProperties": false
+	]
 }

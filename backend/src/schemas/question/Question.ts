@@ -24,6 +24,7 @@ export interface IQuestion extends ITimestamped {
 	readonly contentType: QuestionContentType;
 	readonly content: string;
 	readonly source: QuestionSourceType;
+	// TODO: Rename sourceTags to plainTags
 	readonly sourceTags: string[];
 	readonly treeTags: IQuestionTreeTag[];
 	readonly metadata: any;

@@ -1,0 +1,27 @@
+{
+	"$schema": "https://json-schema.org/draft-07/schema",
+	"$id": "/v1/delete-questions-query.schema.json",
+	"description": "Schema for DELETE /course/:courseId/questions query parameters",
+	"type": "object",
+	"definitions": {
+		"questionId": {
+			"type": "string"
+		}
+	},
+	"properties": {
+		"id": {
+			"oneOf": [
+				{ "type": "null" },
+				{ "$ref": "#/definitions/questionId" },
+				{
+					"type": "array",
+					"items": {
+						"$ref": "#/definitions/questionId"
+					}
+				}
+			]
+		}
+	},
+    "required": ["id"],
+	"additionalProperties": false
+}

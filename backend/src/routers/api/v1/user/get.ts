@@ -12,7 +12,7 @@ import { isPresent } from '~/utils/validation';
 
 export type GetUserQuery = {
 	exists?: string;
-	populate?: string[];
+	populate?: string | string[];
 };
 
 const handleGetUser: RouterRequestHandler<IUser, {}, {}, GetUserQuery> = async (

@@ -83,7 +83,7 @@ export default function QuestionsImportModal({ courseId }: QuestionImportModalPr
 		<>
 			<Button onClick={() => setImportModalOpen(true)}>Import</Button>
 			<Modal
-				className="panel-shadow flex items-center justify-center"
+				className="flex items-center justify-center"
 				open={importModalIsOpen}
 				onClose={handleModalClose}
 			>

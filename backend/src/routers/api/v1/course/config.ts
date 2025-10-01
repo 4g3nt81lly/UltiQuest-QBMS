@@ -5,6 +5,8 @@ import handleCreateCourse from './create';
 import handleDeleteCourse from './delete';
 import handleGetCourse from './get';
 import handleImportQuestions from './import';
+import handleDeleteQuestions from './questions/delete';
+import handleGetQuestions from './questions/get';
 
 export default {
 	path: '/course',
@@ -25,6 +27,18 @@ export default {
 			method: 'post',
 			middleware: [verifyCourse],
 			handler: handleImportQuestions,
+		},
+		{
+			path: '/:courseId/questions',
+			method: 'get',
+			middleware: [verifyCourse],
+			handler: handleGetQuestions,
+		},
+		{
+			path: '/:courseId/questions',
+			method: 'delete',
+			middleware: [verifyCourse],
+			handler: handleDeleteQuestions,
 		},
 		{
 			path: '/:courseId',
