@@ -143,11 +143,15 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 			{/* TODO: Tag chips navigate to questions page filtered by selected tag */}
 			<div className="flex gap-3">
 				<StyleIcon fontSize="small" className="text-gray-400" />
-				<div className="flex flex-wrap gap-2">
-					{allSourceTags.map((tag) => (
-						<Chip key={tag}>{tag}</Chip>
-					))}
-				</div>
+				{allSourceTags.length > 0 ? (
+					<div className="flex flex-wrap gap-2">
+						{allSourceTags.map((tag) => (
+							<Chip key={tag}>{tag}</Chip>
+						))}
+					</div>
+				) : (
+					<Typography textColor="text.tertiary">No tags.</Typography>
+				)}
 			</div>
 
 			<ReactFlowProvider>
@@ -159,9 +163,11 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 						uniqueTreeTags={uniqueTreeTags}
 					/>
 				</div>
-				<div className="inset-shadow-light flex h-[320px] w-full rounded-md">
-					<TreeTagsGraphView treeTagComponents={treeTagComponents} />
-				</div>
+				{totalNodeCount > 0 && (
+					<div className="inset-shadow-light flex h-[75vh] w-full rounded-md">
+						<TreeTagsGraphView treeTagComponents={treeTagComponents} />
+					</div>
+				)}
 			</ReactFlowProvider>
 		</div>
 	);
@@ -218,14 +224,15 @@ function TreeTagsSummaryAccordion(props: TreeTagsAccordionProps) {
 		setExpanded(expanded);
 	};
 
-	return (
-		<Accordion expanded={isExpanded} onChange={handleExpand} className="shrink">
-			<AccordionSummary>
-				<Typography level="body-md" fontWeight="md">
-					{tagTreeCount} Tag Trees, {totalNodeCount} Nodes, {uniqueTreeTagEntries.length} Unique
-					Tags
-				</Typography>
-			</AccordionSummary>
+	const summaryText = (
+		<Typography level="body-md" fontWeight="md">
+			{tagTreeCount} Tag Trees, {totalNodeCount} Nodes, {uniqueTreeTagEntries.length} Unique Tags
+		</Typography>
+	);
+
+	return tagTreeCount > 0 ? (
+		<Accordion expanded={isExpanded} onChange={handleExpand} className="w-full shrink">
+			<AccordionSummary>{summaryText}</AccordionSummary>
 			<AccordionDetails className="transition-all duration-500">
 				<div className="my-3 flex flex-wrap gap-2">
 					{uniqueTreeTagEntries.map(([tagName, reactFlowNodeId]) => (
@@ -241,5 +248,7 @@ function TreeTagsSummaryAccordion(props: TreeTagsAccordionProps) {
 				</div>
 			</AccordionDetails>
 		</Accordion>
+	) : (
+		summaryText
 	);
 }
