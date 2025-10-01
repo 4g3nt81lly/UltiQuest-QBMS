@@ -33,6 +33,6 @@ export const editCourseDetails = createAsyncThunk<
 	};
 });
 
-export const coursePageActions = courseSlice.actions;
+export const courseSummaryPageActions = courseSlice.actions;
 
 export default courseSlice.reducer;

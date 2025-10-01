@@ -4,6 +4,8 @@ import {
 } from 'http-proxy-middleware';
 import { PRAIRIELEARN_BASE_URL } from '../shared.ts';
 
+// TODO: Also forward requests for assets in /clientFilesQuestion
+
 // Forward requests for question pages to the PrairieLearn server
 const plQuestionPagesProxyMiddleware = createProxyMiddleware({
 	target: new URL('/pl/course/1/question', PRAIRIELEARN_BASE_URL).href,
@@ -21,7 +23,7 @@ const plQuestionPagesProxyMiddleware = createProxyMiddleware({
 				// Enable same-origin x-frame-options
 				response.setHeader('X-Frame-Options', 'SAMEORIGIN');
 
-				// TODO: Remove extraneous PrairieLearn app content
+				// TODO: Remove PL cookies
 
 				return buffer;
 			}

@@ -6,25 +6,26 @@ import TreeTagsGraphView, {
 	type ITreeTagComponent,
 	type TreeTagFlatNode,
 } from '@client/components/TreeTagsGraphView';
-import { editCourseDetails } from '@client/stores/course/course.slice';
-import type { CoursePageDispatch, CoursePageStates } from '@client/stores/course/store';
-import { useReduxSelector } from '@client/utils/hooks';
+import { editCourseDetails } from '@client/stores/course/summary/course-summary.slice';
+import type { CourseSummaryPageDispatch } from '@client/stores/course/summary/store';
 import '@mdxeditor/editor/style.css';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import StyleIcon from '@mui/icons-material/Style';
 import { Accordion, AccordionDetails, AccordionSummary, Button, Chip, Typography } from '@mui/joy';
+import type { ICourse } from '@shared/types/model/Course';
 import type { Nullable } from '@shared/types/utility';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { useDispatch } from 'react-redux';
 
-// export type CourseSummaryProps = {};
+export type CourseSummaryProps = {
+	course: ICourse;
+};
 
-export default function CourseSummary() {
-	const dispatch = useDispatch<CoursePageDispatch>();
-	const course = useReduxSelector<CoursePageStates>('course');
+export default function CourseSummary({ course }: CourseSummaryProps) {
+	const dispatch = useDispatch<CourseSummaryPageDispatch>();
 
 	const descriptionEditorContentRef = useRef<string>(course.description);
 	const [isEditingDescription, setIsEditingDescription] = useState(false);

@@ -3,20 +3,20 @@ import type { ICourse } from '@shared/types/model/Course';
 import { getPreloadedState } from '@shared/utils/helpers';
 import sliceReducers from './slice-reducers';
 
-export type CoursePageStates = {
+export type CourseSummaryPageStates = {
 	course: ICourse;
 };
 
-const store = configureStore<CoursePageStates>({
+const store = configureStore<CourseSummaryPageStates>({
 	reducer: sliceReducers,
 	preloadedState: getPreloadedState(),
 });
 
 export default store;
 
-export type CoursePageDispatch = typeof store.dispatch;
+export type CourseSummaryPageDispatch = typeof store.dispatch;
 
 export type CoursePageThunkAPI = {
-	state: CoursePageStates;
-	dispatch: CoursePageDispatch;
+	state: CourseSummaryPageStates;
+	dispatch: CourseSummaryPageDispatch;
 };

@@ -1,14 +1,14 @@
 import ServerComponent from '@client/components/ServerComponent';
-import store from '@client/stores/course/store';
+import store from '@client/stores/course/summary/store';
 import { hydrateRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
-import CoursePage from './CoursePage';
+import CourseSummaryPage from './CourseSummaryPage';
 
 hydrateRoot(
 	document.getElementById('root')!,
 	<ServerComponent>
 		<Provider store={store}>
-			<CoursePage />
+			<CourseSummaryPage />
 		</Provider>
 	</ServerComponent>
 );

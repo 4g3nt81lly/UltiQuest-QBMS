@@ -1,10 +1,12 @@
-import renderCoursePage from './pages/course';
+import renderCourseQuestionsPage from './pages/course/questions';
+import renderCourseSummaryPage from './pages/course/summary';
 import renderDashboardPage from './pages/dashboard';
 import renderErrorPage from './pages/error';
 import renderLoginPage from './pages/login';
 import renderQuestionPage from './pages/question';
 
-import coursePageRenderConfig from '@client/pages/course/ssr.config';
+import courseQuestionsPageRenderConfig from '@client/pages/course/questions/ssr.config';
+import courseSummaryPageRenderConfig from '@client/pages/course/summary/ssr.config';
 import dashboardPageRenderConfig from '@client/pages/dashboard/ssr.config';
 import errorPageRenderConfig from '@client/pages/error/ssr.config';
 import loginPageRenderConfig from '@client/pages/login/ssr.config';
@@ -23,7 +25,8 @@ export type PageSourcePath = string;
 const pageRenderFunctions = {
 	renderLoginPage,
 	renderDashboardPage,
-	renderCoursePage,
+	renderCourseSummaryPage,
+	renderCourseQuestionsPage,
 	renderQuestionPage,
 	renderErrorPage,
 };
@@ -31,7 +34,8 @@ const pageRenderFunctions = {
 const pageRenderConfigs: Record<PageSourcePath, PageRenderConfig> = {
 	login: loginPageRenderConfig,
 	dashboard: dashboardPageRenderConfig,
-	course: coursePageRenderConfig,
+	'course/summary': courseSummaryPageRenderConfig,
+	'course/questions': courseQuestionsPageRenderConfig,
 	question: questionPageRenderConfig,
 	error: errorPageRenderConfig,
 };

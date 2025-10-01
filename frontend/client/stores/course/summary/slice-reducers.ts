@@ -1,4 +1,4 @@
-import course from './course.slice';
+import course from './course-summary.slice';
 
 const sliceReducers = {
 	course,

@@ -1,15 +1,15 @@
 import ReduxPreloadScript from '@client/components/ReduxPreloadScript';
 import ServerComponent from '@client/components/ServerComponent';
-import CoursePage from '@client/pages/course/CoursePage';
-import coursePageSliceReducers from '@client/stores/course/slice-reducers';
-import type { CoursePageStates } from '@client/stores/course/store';
+import CourseSummaryPage from '@client/pages/course/summary/CourseSummaryPage';
+import coursePageSliceReducers from '@client/stores/course/summary/slice-reducers';
+import type { CourseSummaryPageStates } from '@client/stores/course/summary/store';
 import { configureStore } from '@reduxjs/toolkit';
 import type { PageRenderResult } from '@server/types';
 import { renderToString } from 'react-dom/server';
 import { Provider } from 'react-redux';
 
-export default function renderCoursePage(state: CoursePageStates): PageRenderResult {
-	const store = configureStore<CoursePageStates>({
+export default function renderCourseSummaryPage(state: CourseSummaryPageStates): PageRenderResult {
+	const store = configureStore<CourseSummaryPageStates>({
 		reducer: coursePageSliceReducers,
 		preloadedState: state,
 	});
@@ -17,7 +17,7 @@ export default function renderCoursePage(state: CoursePageStates): PageRenderRes
 		body: renderToString(
 			<ServerComponent>
 				<Provider store={store}>
-					<CoursePage />
+					<CourseSummaryPage />
 				</Provider>
 			</ServerComponent>
 		),

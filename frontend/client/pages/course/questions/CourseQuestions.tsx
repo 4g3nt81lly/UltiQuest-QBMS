@@ -1,7 +1,6 @@
 import ConfirmModal from '@client/components/ConfirmModal';
-import type { CoursePageStates } from '@client/stores/course/store';
-import { useReduxSelector } from '@client/utils/hooks';
 import { Button, Typography } from '@mui/joy';
+import type { ICourse } from '@shared/types/model/Course';
 import type { IQuestion, IQuestionId } from '@shared/types/model/Question';
 import apiController from '@shared/utils/APIController';
 import { StatusCodes } from 'http-status-codes';
@@ -9,9 +8,11 @@ import { useCallback, useState } from 'react';
 import QuestionsImportModal from './QuestionsImportModal';
 import QuestionTable from './QuestionTable';
 
-export default function CourseQuestions() {
-	const course = useReduxSelector<CoursePageStates>('course');
+export type CourseQuestionsProps = {
+	course: ICourse;
+};
 
+export default function CourseQuestions({ course }: CourseQuestionsProps) {
 	const [selectedQuestions, setSelectedQuestions] = useState<Record<IQuestionId, IQuestion>>({});
 	const [deletionConfirmModalIsOpen, setDeletionConfirmModalOpen] = useState(false);
 

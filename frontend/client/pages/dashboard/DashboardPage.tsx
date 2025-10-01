@@ -9,7 +9,7 @@ export default function DashboardPage() {
 			<h1>Courses</h1>
 			<div className="flex flex-col gap-1">
 				{courses.map((course) => (
-					<a key={course.id} href={`/course/${course.id}`}>
+					<a key={course.id} href={`/course/${course.id}/summary`}>
 						<span>{course.name}</span>
 					</a>
 				))}

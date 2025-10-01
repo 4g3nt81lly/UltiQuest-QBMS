@@ -7,9 +7,11 @@ import type { ICourse } from '@shared/types/model/Course';
 import { StatusCodes } from 'http-status-codes';
 
 export default {
-	path: '/course/:courseId',
+	path: '/course/:courseId/questions',
 	async handler({ server, request, response, renderer, processor }) {
 		const { courseId } = request.params;
+		// TODO: Use GET /course/:courseId/questions endpoint instead
+		// TODO: Handle more complicated search queries
 		let course: ICourse;
 		try {
 			course = await server
@@ -28,9 +30,11 @@ export default {
 			throw error;
 		}
 
-		const { body, preloadScript } = renderer.renderCoursePage({ course });
+		const { body, preloadScript } = renderer.renderCourseQuestionsPage({
+			course,
+		});
 		processor!.populatePreset({
-			title: `Course - ${course.name}`,
+			title: `Questions - ${course.name}`,
 			body,
 			preloadScript,
 		});
