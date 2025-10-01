@@ -1,22 +1,27 @@
+import type { QuestionPageStates } from '@client/stores/question/store';
 import {
 	assertAPIResponseError,
 	redirectToLoginIfUnauthorized,
 } from '@server/helpers';
 import type { PageRenderConfig } from '@server/types';
-import type { IQuestion } from '@shared/types/model/Question';
 import { StatusCodes } from 'http-status-codes';
 
 export default {
-	path: '/question/:questionId', // TODO: question should route to course/:courseId/question/:questionId
+	path: '/course/:courseId/question/:questionId',
 	async handler({ server, request, response, renderer, processor }) {
-		const { questionId } = request.params;
-		let question: IQuestion;
+		const { courseId, questionId } = request.params;
+		let state: QuestionPageStates;
 		try {
-			question = await server
-				.backendAPI(request)
-				.get<IQuestion>(`/question/${questionId}`, {
+			state = {
+				course: await server.backendAPI(request).get(`/course/${courseId}`, {
 					expectedStatusCodes: [StatusCodes.OK],
-				});
+				}),
+				question: await server
+					.backendAPI(request)
+					.get(`/question/${questionId}`, {
+						expectedStatusCodes: [StatusCodes.OK],
+					}),
+			};
 		} catch (error: any) {
 			assertAPIResponseError(error, this);
 			if (redirectToLoginIfUnauthorized(error, response)) {
@@ -27,8 +32,12 @@ export default {
 			}
 			throw error;
 		}
-		const { body, preloadScript } = renderer.renderQuestionPage({ question });
-		processor!.populatePreset({ title: question.title, body, preloadScript });
+		const { body, preloadScript } = renderer.renderQuestionPage(state);
+		processor!.populatePreset({
+			title: state.question.title,
+			body,
+			preloadScript,
+		});
 		this.sendPage();
 	},
 } satisfies PageRenderConfig;

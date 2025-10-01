@@ -1,6 +1,6 @@
 import ConfirmModal from '@client/components/ConfirmModal';
+import type { CourseQuestionsPageStates } from '@client/stores/course/questions/store';
 import { Button, Typography } from '@mui/joy';
-import type { ICourse } from '@shared/types/model/Course';
 import type { IQuestion, IQuestionId } from '@shared/types/model/Question';
 import apiController from '@shared/utils/APIController';
 import { StatusCodes } from 'http-status-codes';
@@ -9,7 +9,7 @@ import QuestionsImportModal from './QuestionsImportModal';
 import QuestionTable from './QuestionTable';
 
 export type CourseQuestionsProps = {
-	course: ICourse;
+	course: CourseQuestionsPageStates['course'];
 };
 
 export default function CourseQuestions({ course }: CourseQuestionsProps) {

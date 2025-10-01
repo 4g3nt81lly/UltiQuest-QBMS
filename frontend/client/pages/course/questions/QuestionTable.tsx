@@ -29,7 +29,7 @@ const questionTableColumnHeaders: Record<QuestionTableColumn, string> = {
 const questionTableRowComponents: Partial<
 	Record<QuestionTableColumn, (question: IQuestion) => ReactNode>
 > = {
-	title: (question) => <Link href={`/question/${question.id}`}>{question.title}</Link>,
+	title: (question) => <Link href={`./question/${question.id}`}>{question.title}</Link>,
 	description: (question) => {
 		return question.description.trim().length === 0 ? (
 			<Typography level="body-sm" textColor="text.tertiary">

@@ -4,7 +4,7 @@ import { getPreloadedState } from '@shared/utils/helpers';
 import sliceReducers from './slice-reducers';
 
 export type CourseQuestionsPageStates = {
-	course: ICourse;
+	course: Omit<ICourse, 'users'>;
 };
 
 const store = configureStore<CourseQuestionsPageStates>({

@@ -14,7 +14,7 @@ export default {
 		try {
 			course = await server
 				.backendAPI(request)
-				.get<ICourse>(`/course/${courseId}`, {
+				.get<ICourse>(`/course/${courseId}?populate=users&populate=questions`, {
 					expectedStatusCodes: [StatusCodes.OK],
 				});
 		} catch (error: any) {
