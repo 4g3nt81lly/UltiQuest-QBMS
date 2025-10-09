@@ -9,17 +9,19 @@ import type { ISendableSchema, ITimestamped, ITimestampedSchema } from '../Schem
 import type { IUser, IUserSchema, IUserSchemaMethods } from '../user/User';
 
 export interface ICourse extends ITimestamped {
-	readonly id: string;
-	readonly name: string;
-	readonly description: string;
-	readonly users?: IUser[];
-	readonly questions?: IQuestion[];
+	id: string;
+	name: string;
+	description: string;
+	readme: string;
+	users?: IUser[];
+	questions?: IQuestion[];
 }
 
 export interface ICourseSchema extends ITimestampedSchema {
 	readonly _id: Types.ObjectId;
 	name: string;
 	description: string;
+	readme: string;
 	users: Types.ObjectId[];
 }
 
@@ -66,6 +68,13 @@ const CourseSchema = new Schema<
 				`Course description must not be longer than ${Constants.COURSE_DESCRIPTION_MAX_LENGTH} characters.`,
 			],
 		},
+		readme: {
+			type: String,
+			cast: 'Invalid type: README',
+			required: [true, 'A course must have README content.'],
+			default: '',
+			trim: true,
+		},
 		users: {
 			type: [
 				{
@@ -98,6 +107,7 @@ const CourseSchema = new Schema<
 					id: this._id.toHexString(),
 					name: this.name,
 					description: this.description,
+					readme: this.readme,
 					createdAt: this.createdAt,
 					updatedAt: this.updatedAt,
 				};
