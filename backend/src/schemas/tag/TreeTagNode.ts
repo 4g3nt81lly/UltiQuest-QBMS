@@ -17,6 +17,15 @@ export interface ITreeTagNode extends ITimestamped {
 	metadata: ITreeTagMetadata;
 }
 
+export type PayloadTreeTagNode =
+	| ITreeTagNode['id']
+	| {
+			name: string;
+			description: string;
+			children: PayloadTreeTagNode[];
+			metadata: ITreeTagMetadata;
+	  };
+
 export interface ITreeTagNodeSchema extends ITimestampedSchema {
 	readonly _id: Types.ObjectId;
 	name: string;
@@ -82,12 +91,14 @@ const TreeTagNodeSchema = new Schema<
 	{
 		methods: {
 			toData() {
-				const data: Partial<ITreeTagNode> = {
+				const data: ITreeTagNode = {
 					id: this._id.toHexString(),
 					name: this.name,
 					description: this.description,
 					children: [],
 					metadata: this.metadata,
+					createdAt: this.createdAt,
+					updatedAt: this.updatedAt,
 				};
 				if (this.parent && this.populated('parent')) {
 					const { parent } = this.$assertPopulated<{
@@ -101,7 +112,7 @@ const TreeTagNodeSchema = new Schema<
 					}>('children');
 					data.children = children.map((child) => child.toData());
 				}
-				return data as ITreeTagNode;
+				return data;
 			},
 		},
 		timestamps: true,

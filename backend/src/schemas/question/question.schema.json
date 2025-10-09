@@ -3,6 +3,50 @@
     "$id": "/v1/question.schema.json",
     "description": "Payload schema for creating a new question entry.",
     "type": "object",
+    "definitions": {
+        "treeTagNode": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "description": "An existing tree tag node",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "description": "The ID of an existing tree tag node"
+                        },
+                        "children": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/treeTagNode"
+                            }
+                        }
+                    },
+                    "required": ["id", "children"],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "description": "A new tree tag node",
+                    "properties": {
+                        "name": {
+                            "type": "string"
+                        },
+                        "description": {
+                            "type": "string"
+                        },
+                        "children": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/treeTagNode"
+                            }
+                        }
+                    },
+                    "required": ["name", "description", "children"],
+                    "additionalProperties": false
+                }
+            ]
+        }
+    },
     "properties": {
         "course": {
             "type": "string",
@@ -30,12 +74,19 @@
             "enum": [0],
             "description": "The question source"
         },
-        "sourceTags": {
+        "plainTags": {
             "type": "array",
             "items": {
                 "type": "string"
             },
-            "description": "The source tags of the question"
+            "description": "The plain tags of the question"
+        },
+        "treeTags": {
+            "type": "array",
+            "items": {
+                "$ref": "#/definitions/treeTagNode"
+            },
+            "description": "The tree tags of the question"
         }
     },
     "required": ["course", "title", "content", "source"],

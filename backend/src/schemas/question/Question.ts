@@ -1,10 +1,14 @@
-import { model, Schema, Types, type Model, type ValidatorProps } from 'mongoose';
+import { model, Schema, Types, type Model } from 'mongoose';
 import Constants from '~/shared/Constants';
-import { validateQuestionMetadata, validateQuestionTreeTags } from '~/utils/validation';
+import { validateQuestionMetadata } from '~/utils/validation';
 import type { ISendableSchema, ITimestamped, ITimestampedSchema } from '../SchemaTypes';
-import type IQuestionTreeTag from './QuestionTreeTag';
+import type {
+	ITreeTagNode,
+	ITreeTagNodeSchema,
+	ITreeTagNodeSchemaMethods,
+} from '../tag/TreeTagNode';
 
-// QuestionSourceType and QuestionContentType should be in sync with question.schema.json
+// This schema should be in sync with question.schema.json
 
 export enum QuestionSourceType {
 	PRAIRIELEARN = 0,
@@ -17,17 +21,16 @@ export enum QuestionContentType {
 }
 
 export interface IQuestion extends ITimestamped {
-	readonly id: string;
-	readonly course: string;
-	readonly title: string;
-	readonly description: string;
-	readonly contentType: QuestionContentType;
-	readonly content: string;
-	readonly source: QuestionSourceType;
-	// TODO: Rename sourceTags to plainTags
-	readonly sourceTags: string[];
-	readonly treeTags: IQuestionTreeTag[];
-	readonly metadata: any;
+	id: string;
+	course: string;
+	title: string;
+	description: string;
+	contentType: QuestionContentType;
+	content: string;
+	source: QuestionSourceType;
+	plainTags: string[];
+	treeTags: ITreeTagNode[];
+	metadata: any;
 }
 
 export interface IQuestionSchema extends ITimestampedSchema {
@@ -38,9 +41,9 @@ export interface IQuestionSchema extends ITimestampedSchema {
 	contentType: QuestionContentType;
 	content: string;
 	source: QuestionSourceType;
-	sourceTags: string[];
-	treeTags: string[];
-	metadata: string;
+	plainTags: string[];
+	treeTags: Types.ObjectId[];
+	metadata: string; // TODO: Use subdocument instead of JSON string
 }
 
 export interface IQuestionSchemaMethods extends ISendableSchema<IQuestion> {}
@@ -106,24 +109,21 @@ const QuestionSchema = new Schema<
 			},
 			required: [true, 'A question source is required.'],
 		},
-		sourceTags: {
+		plainTags: {
 			type: [String],
-			cast: 'Invalid type: question input tags',
+			cast: 'Invalid type: question plain tags',
 			required: [true, 'A list of source tags is required.'],
 			default: () => [],
 		},
 		treeTags: {
-			type: [String],
+			type: [
+				{
+					type: Schema.Types.ObjectId,
+					ref: 'TreeTagNode',
+				},
+			],
+			cast: 'Invalid type: question tree tags',
 			required: [true, 'A list of tree tags is required.'],
-			validate: {
-				validator(value, props) {
-					return validateQuestionTreeTags.call(this, value, props!);
-				},
-				message(props: ValidatorProps) {
-					return `Invalid tree tag objects: ${props.reason!.message}`;
-				},
-				propsParameter: true,
-			},
 			default: () => [],
 		},
 		metadata: {
@@ -141,8 +141,8 @@ const QuestionSchema = new Schema<
 	},
 	{
 		methods: {
-			toData(): IQuestion {
-				return {
+			toData() {
+				const data: IQuestion = {
 					id: this._id.toHexString(),
 					course: this.course.toHexString(),
 					title: this.title,
@@ -150,12 +150,19 @@ const QuestionSchema = new Schema<
 					contentType: this.contentType,
 					content: this.content,
 					source: this.source,
-					sourceTags: this.sourceTags,
-					treeTags: this.treeTags.map((treeTag) => JSON.parse(treeTag)),
+					plainTags: this.plainTags,
+					treeTags: [],
 					metadata: JSON.parse(this.metadata),
 					createdAt: this.createdAt,
 					updatedAt: this.updatedAt,
 				};
+				if (this.populated('treeTags')) {
+					const { treeTags } = this.$assertPopulated<{
+						treeTags: (ITreeTagNodeSchema & ITreeTagNodeSchemaMethods)[];
+					}>('treeTags');
+					data.treeTags = treeTags.map((treeTag) => treeTag.toData());
+				}
+				return data;
 			},
 		},
 		timestamps: true,
