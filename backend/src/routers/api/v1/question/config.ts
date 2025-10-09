@@ -4,7 +4,6 @@ import handleCreateQuestion from './create';
 import handleDeleteQuestion from './delete';
 import handleGetQuestion from './get';
 import handleRenderQuestion from './render';
-import handleTagQuestion from './tag';
 
 export default {
 	path: '/question',
@@ -24,11 +23,6 @@ export default {
 			path: '/:questionId',
 			method: 'delete',
 			handler: handleDeleteQuestion,
-		},
-		{
-			path: '/:questionId/tag',
-			method: 'put',
-			handler: handleTagQuestion,
 		},
 		{
 			path: '/:questionId/render',

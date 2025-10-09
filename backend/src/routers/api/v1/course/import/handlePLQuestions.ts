@@ -7,7 +7,6 @@ import Question, {
 	QuestionSourceType,
 } from '~/schemas/question/Question';
 import type { RouterRequestHandler } from '~/types/rest';
-import { generateTreeTags } from '../../question/tag';
 import type { ImportHandlerPayload, QuestionImportQuery } from '../import';
 import extractQuestionsArchive from './prairielearn/extractArchive';
 import getLoadedQuestions, { type PLQuestionEntry } from './prairielearn/loadedQuestions';
@@ -93,7 +92,8 @@ const handleImportPrairielearnQuestions: RouterRequestHandler<
 				content: question.content,
 				contentType: QuestionContentType.HTML,
 				source: QuestionSourceType.PRAIRIELEARN,
-				sourceTags: question.tags,
+				plainTags: question.tags,
+				treeTags: [],
 				metadata: JSON.stringify({ qid: question.qid }),
 			}));
 	} catch (error) {
@@ -106,6 +106,7 @@ const handleImportPrairielearnQuestions: RouterRequestHandler<
 	if (newQuestionPayloads.length === 0) {
 		return { count: 0 };
 	}
+	/*
 	if (tag === 'true') {
 		try {
 			// prettier-ignore
@@ -128,6 +129,7 @@ const handleImportPrairielearnQuestions: RouterRequestHandler<
 			);
 		}
 	}
+	*/
 	let newQuestions;
 	try {
 		newQuestions = await mongoose.connection.transaction(async (session) => {
