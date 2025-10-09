@@ -1,6 +1,6 @@
 import type { ReactSetter } from '@client/types';
 import type { Dimension, Frame, Position, Size } from '@shared/types/layout';
-import type { IQuestionTreeTagNode } from '@shared/types/model/Question';
+import type { IQuestion, IQuestionTreeTagNode } from '@shared/types/model/Question';
 import { copyArray } from '@shared/utils/array';
 import {
 	ReactFlow,
@@ -9,6 +9,7 @@ import {
 	type Edge as ReactFlowEdge,
 	type Node as ReactFlowNode,
 } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
 import { layoutFromMap } from 'entitree-flex';
 import { useState } from 'react';
 import ClientComponent from './ClientComponent';
@@ -249,6 +250,39 @@ export function flattenTagTree(
 	}
 	flatMap[id] = { id, tagNode: treeTag, ...textBoxSize, children: childIds };
 	return nextId;
+}
+
+export function getTreeTagComponents(question: IQuestion): ITreeTagComponent[] {
+	return question.treeTags.map((treeTag, index) => ({
+		id: `${question.id}[${index}]`,
+		name: question.title,
+		root: treeTag.root,
+	}));
+}
+
+export function getTreeTagInfo(treeTagComponents: ITreeTagComponent[]): {
+	uniqueTreeTags: Record<string, string>;
+	totalNodeCount: number;
+} {
+	const uniqueTreeTags: Record<string, string> = {};
+	const totalNodeCount = treeTagComponents.reduce((count, treeTagComponent) => {
+		const flatMap: Record<number, TreeTagFlatNode> = {};
+		flattenTagTree(treeTagComponent.root, flatMap, 0);
+		Object.values(flatMap).forEach((flatNode) => {
+			const tagName = flatNode.tagNode.name;
+			const tagNode = uniqueTreeTags[tagName];
+			if (!tagNode) {
+				const reactFlowNodeId = getReactFlowNodeId(
+					treeTagComponent.id,
+					flatNode.id,
+					flatNode.tagNode
+				);
+				uniqueTreeTags[tagName] = reactFlowNodeId;
+			}
+		});
+		return count + Object.keys(flatMap).length;
+	}, 0);
+	return { uniqueTreeTags, totalNodeCount };
 }
 
 function getTreeTagLayoutFrame(layout: TreeTagLayout): Frame {

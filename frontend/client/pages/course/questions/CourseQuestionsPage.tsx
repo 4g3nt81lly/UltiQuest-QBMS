@@ -21,6 +21,7 @@ export default function CourseQuestionsPage() {
 	return (
 		<div className="flex flex-col">
 			<Breadcrumbs
+				component="div"
 				separator={<ChevronRightIcon color="disabled" />}
 				className="sticky top-0 z-10000 gap-1 bg-white"
 			>
@@ -61,7 +62,7 @@ export default function CourseQuestionsPage() {
 					</ListItem>
 				</List>
 				<div className="w-0.5 bg-[#dde7ee]" />
-				<div className="flex w-full overflow-y-scroll">
+				<div className="flex h-[94vh] w-full overflow-y-scroll">
 					<CourseQuestions course={course} />
 				</div>
 			</div>

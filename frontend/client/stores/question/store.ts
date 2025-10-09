@@ -15,3 +15,10 @@ const store = configureStore<QuestionPageStates>({
 });
 
 export default store;
+
+export type QuestionPageDispatch = typeof store.dispatch;
+
+export type QuestionPageThunkAPI = {
+	state: QuestionPageStates;
+	dispatch: QuestionPageDispatch;
+};

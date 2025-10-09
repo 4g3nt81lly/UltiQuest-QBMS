@@ -1,14 +1,11 @@
-import MarkdownView from '@client/components/MarkdownEditor';
+import MarkdownView from '@client/components/MarkdownView';
 import TreeTagsGraphView, {
-	flattenTagTree,
-	getReactFlowNodeId,
+	getTreeTagComponents,
+	getTreeTagInfo,
 	REACT_FLOW_ANIMATION_DURATION,
-	type ITreeTagComponent,
-	type TreeTagFlatNode,
 } from '@client/components/TreeTagsGraphView';
 import { editCourseDetails } from '@client/stores/course/summary/course-summary.slice';
 import type { CourseSummaryPageDispatch } from '@client/stores/course/summary/store';
-import '@mdxeditor/editor/style.css';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import StyleIcon from '@mui/icons-material/Style';
@@ -16,7 +13,6 @@ import { Accordion, AccordionDetails, AccordionSummary, Button, Chip, Typography
 import type { ICourse } from '@shared/types/model/Course';
 import type { Nullable } from '@shared/types/utility';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { useDispatch } from 'react-redux';
 
@@ -34,32 +30,9 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 	const allSourceTags = Array.from(
 		new Set(course.questions.flatMap((question) => question.sourceTags))
 	);
-	const treeTagComponents: ITreeTagComponent[] = course.questions.flatMap((question) => {
-		return question.treeTags.map((treeTag, index) => ({
-			id: `${question.id}[${index}]`,
-			name: question.title,
-			root: treeTag.root,
-		}));
-	});
+	const treeTagComponents = course.questions.flatMap(getTreeTagComponents);
 	// If two tree tags with identical name exist, keep track of the first occurrence
-	const uniqueTreeTags: Record<string, string> = {};
-	const totalNodeCount = treeTagComponents.reduce((count, treeTagComponent) => {
-		const flatMap: Record<number, TreeTagFlatNode> = {};
-		flattenTagTree(treeTagComponent.root, flatMap, 0);
-		Object.values(flatMap).forEach((flatNode) => {
-			const tagName = flatNode.tagNode.name;
-			const tagNode = uniqueTreeTags[tagName];
-			if (!tagNode) {
-				const reactFlowNodeId = getReactFlowNodeId(
-					treeTagComponent.id,
-					flatNode.id,
-					flatNode.tagNode
-				);
-				uniqueTreeTags[tagName] = reactFlowNodeId;
-			}
-		});
-		return count + Object.keys(flatMap).length;
-	}, 0);
+	const { uniqueTreeTags, totalNodeCount } = getTreeTagInfo(treeTagComponents);
 
 	const editDescription = () => {
 		setIsEditingDescription(true);
@@ -73,7 +46,6 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 
 	const saveDescription = async () => {
 		if (!isEditingDescription) return;
-		console.log('Saving description:', descriptionEditorContentRef.current);
 
 		try {
 			await dispatch(
@@ -83,7 +55,7 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 			);
 			setIsEditingDescription(false);
 		} catch {
-			// Set error message
+			// TODO: Set error message
 		}
 	};
 
@@ -108,31 +80,32 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 					</div>
 				) : (
 					<>
-						<MarkdownView
-							contentRef={descriptionEditorContentRef}
-							readOnly={!isEditingDescription}
-							endDecorator={
-								isEditingDescription && (
-									<div className="flex justify-between">
-										<Button variant="soft" color="neutral" onClick={discardDescription}>
-											Cancel
-										</Button>
-										<Button color="success" onClick={saveDescription}>
-											Save
-										</Button>
-									</div>
-								)
-							}
-						/>
-						{!isEditingDescription && (
-							<Typography
-								level="body-sm"
-								className="cursor-pointer text-end underline"
-								onClick={editDescription}
-							>
-								Edit description
-							</Typography>
-						)}
+						<div
+							className={`h-full max-h-[50vh] ${isEditingDescription ? 'rounded-xl bg-gray-50 p-3' : ''}`}
+						>
+							<MarkdownView
+								contentRef={descriptionEditorContentRef}
+								readOnly={!isEditingDescription}
+							/>
+							{isEditingDescription ? (
+								<div className="sticky flex justify-between">
+									<Button variant="soft" color="neutral" onClick={discardDescription}>
+										Cancel
+									</Button>
+									<Button color="success" onClick={saveDescription}>
+										Save
+									</Button>
+								</div>
+							) : (
+								<Typography
+									level="body-sm"
+									className="cursor-pointer text-end underline"
+									onClick={editDescription}
+								>
+									Edit description
+								</Typography>
+							)}
+						</div>
 					</>
 				)}
 			</div>

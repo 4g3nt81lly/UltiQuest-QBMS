@@ -15,6 +15,11 @@ export interface IQuestion {
 
 export type IQuestionId = IQuestion['id'];
 
+export type EditableQuestion = Pick<
+	IQuestion,
+	'title' | 'description' | 'contentType' | 'content' | 'sourceTags'
+>;
+
 export type Questions = IQuestion[];
 
 export enum QuestionSourceType {

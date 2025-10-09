@@ -15,12 +15,16 @@
 	-moz-osx-font-smoothing: grayscale;
 }
 
+html {
+	@apply overflow-hidden;
+}
+
 body {
-	@apply m-0 w-screen h-screen flex overflow-auto;
+	@apply m-0 w-screen h-screen flex overflow-hidden;
 }
 
 #root {
-	@apply size-full;
+	@apply size-full overflow-hidden;
 }
 
 @media (prefers-color-scheme: light) {

@@ -26,7 +26,9 @@ import {
 	thematicBreakPlugin,
 	toolbarPlugin,
 	UndoRedo,
+	type ViewMode,
 } from '@mdxeditor/editor';
+import '@mdxeditor/editor/style.css';
 import ClientComponent from './ClientComponent';
 import './mdx-view.css';
 
@@ -62,46 +64,56 @@ export type MarkdownEditorProps = {
 	contentRef: React.RefObject<string>;
 	readOnly?: boolean;
 	overflow?: 'scroll' | 'wrap';
+	supportedViewMode?: ViewMode[];
+	initialViewMode?: ViewMode;
 	endDecorator?: React.ReactNode;
 };
 
 // TODO: Test error handling with invalid MD syntaxes
 
 export default function MarkdownView(props: MarkdownEditorProps) {
-	const { contentRef, readOnly = true, overflow = 'wrap', endDecorator = <></> } = props;
-	const plugins = getMarkdownPlugins({ readOnly, overflow });
+	const {
+		contentRef,
+		readOnly = true,
+		overflow = 'wrap',
+		supportedViewMode = ['rich-text', 'source'],
+		initialViewMode = 'rich-text',
+		endDecorator = <></>,
+	} = props;
+	const plugins = getMarkdownPlugins({ readOnly, overflow, supportedViewMode, initialViewMode });
 
 	return (
 		<ClientComponent>
 			{readOnly ? (
-				<div>
-					<MDXEditor
-						key="readonly-mdx-editor"
-						markdown={contentRef.current}
-						readOnly={true}
-						plugins={plugins}
-						contentEditableClassName="mdx-view p-0!"
-					/>
-				</div>
+				<MDXEditor
+					key="readonly-mdx-editor"
+					markdown={contentRef.current}
+					readOnly={true}
+					plugins={plugins}
+					className="h-full"
+					contentEditableClassName="mdx-view p-0!"
+				/>
 			) : (
-				<div className="rounded-2xl bg-gray-50 p-3">
-					<MDXEditor
-						key="editable-mdx-editor"
-						markdown={contentRef.current}
-						onChange={(newContent) => (contentRef.current = newContent)}
-						autoFocus={true}
-						plugins={plugins}
-						contentEditableClassName="mdx-view"
-					/>
-					{endDecorator}
-				</div>
+				<MDXEditor
+					key="editable-mdx-editor"
+					markdown={contentRef.current}
+					onChange={(newContent) => (contentRef.current = newContent)}
+					autoFocus={true}
+					plugins={plugins}
+					className="h-full"
+					contentEditableClassName="mdx-view"
+				/>
 			)}
 		</ClientComponent>
 	);
 }
 
-function getMarkdownPlugins(options: Pick<MarkdownEditorProps, 'readOnly' | 'overflow'>) {
-	const { readOnly, overflow } = options;
+function getMarkdownPlugins(
+	options: Required<
+		Pick<MarkdownEditorProps, 'readOnly' | 'overflow' | 'supportedViewMode' | 'initialViewMode'>
+	>
+) {
+	const { readOnly, overflow, supportedViewMode, initialViewMode } = options;
 	const plugins = [
 		headingsPlugin(),
 		quotePlugin(),
@@ -116,7 +128,7 @@ function getMarkdownPlugins(options: Pick<MarkdownEditorProps, 'readOnly' | 'ove
 	];
 	if (!readOnly) {
 		plugins.push(
-			diffSourcePlugin({ viewMode: 'rich-text' }),
+			diffSourcePlugin({ viewMode: initialViewMode }),
 			toolbarPlugin({
 				toolbarClassName:
 					overflow === 'wrap' ? '[&>div:first-child]:flex-wrap' : 'overflow-x-scroll',
@@ -129,7 +141,7 @@ function getMarkdownPlugins(options: Pick<MarkdownEditorProps, 'readOnly' | 'ove
 							},
 							{
 								fallback: () => (
-									<DiffSourceToggleWrapper options={['rich-text', 'source']}>
+									<DiffSourceToggleWrapper options={supportedViewMode}>
 										<UndoRedo />
 
 										<Separator />

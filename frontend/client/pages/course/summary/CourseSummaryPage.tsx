@@ -15,14 +15,17 @@ import {
 } from '@mui/joy';
 import CourseSummary from './CourseSummary';
 
+// TODO: Add navigation bar
+
 export default function CourseSummaryPage() {
 	const course = useReduxSelector<CourseSummaryPageStates>('course');
 
 	return (
 		<div className="flex flex-col">
 			<Breadcrumbs
+				component="div"
 				separator={<ChevronRightIcon color="disabled" />}
-				className="sticky top-0 gap-1 bg-white z-10000"
+				className="sticky top-0 z-10000 gap-1 bg-white"
 			>
 				<Link href="/dashboard" color="neutral">
 					Dashboard
@@ -34,7 +37,7 @@ export default function CourseSummaryPage() {
 			</Breadcrumbs>
 
 			<div className="flex size-full overflow-y-auto">
-				<List className="h-full w-[240px] max-w-[240px] min-w-[240px]">
+				<List className="sticky top-0 h-full w-[240px] max-w-[240px] min-w-[240px]">
 					<ListItem>
 						<ListItemButton onClick={() => (window.location.href = './summary')} selected>
 							<ListItemDecorator>
@@ -61,7 +64,7 @@ export default function CourseSummaryPage() {
 					</ListItem>
 				</List>
 				<div className="w-0.5 bg-[#dde7ee]" />
-				<div className="flex w-full overflow-y-scroll">
+				<div className="flex h-[94vh] w-full overflow-y-scroll">
 					<CourseSummary course={course} />
 				</div>
 			</div>
