@@ -6,6 +6,11 @@ import type {
 	IQuestionSchemaMethods,
 } from '../question/Question';
 import type { ISendableSchema, ITimestamped, ITimestampedSchema } from '../SchemaTypes';
+import type {
+	ITreeTagNode,
+	ITreeTagNodeSchema,
+	ITreeTagNodeSchemaMethods,
+} from '../tag/TreeTagNode';
 import type { IUser, IUserSchema, IUserSchemaMethods } from '../user/User';
 
 export interface ICourse extends ITimestamped {
@@ -14,6 +19,7 @@ export interface ICourse extends ITimestamped {
 	description: string;
 	readme: string;
 	users?: IUser[];
+	tagTree?: ITreeTagNode;
 	questions?: IQuestion[];
 }
 
@@ -23,6 +29,7 @@ export interface ICourseSchema extends ITimestampedSchema {
 	description: string;
 	readme: string;
 	users: Types.ObjectId[];
+	tagTree?: Types.ObjectId;
 }
 
 export interface ICourseSchemaVirtuals {
@@ -90,6 +97,11 @@ const CourseSchema = new Schema<
 				message: 'Question user list must not be empty.',
 			},
 		},
+		tagTree: {
+			type: Schema.Types.ObjectId,
+			ref: 'TreeTagNode',
+			cast: 'Invalid type: tag tree',
+		},
 	},
 	{
 		virtuals: {
@@ -103,7 +115,7 @@ const CourseSchema = new Schema<
 		},
 		methods: {
 			toData(): ICourse {
-				let course: ICourse = {
+				const course: ICourse = {
 					id: this._id.toHexString(),
 					name: this.name,
 					description: this.description,
@@ -112,22 +124,22 @@ const CourseSchema = new Schema<
 					updatedAt: this.updatedAt,
 				};
 				if (this.populated('users')) {
-					const courseWithUsers = this.$assertPopulated<{
+					const { users } = this.$assertPopulated<{
 						users: (IUserSchema & IUserSchemaMethods)[];
 					}>('users');
-					course = {
-						...course,
-						users: courseWithUsers.users.map((user) => user.toData()),
-					};
+					course.users = users.map((user) => user.toData());
 				}
 				if (this.populated('questions')) {
-					const courseWithQuestions = this.$assertPopulated<{
+					const { questions } = this.$assertPopulated<{
 						questions: (IQuestionSchema & IQuestionSchemaMethods)[];
 					}>('questions');
-					course = {
-						...course,
-						questions: courseWithQuestions.questions.map((question) => question.toData()),
-					};
+					course.questions = questions.map((question) => question.toData());
+				}
+				if (this.populated('tagTree')) {
+					const { tagTree } = this.$assertPopulated<{
+						tagTree: ITreeTagNodeSchema & ITreeTagNodeSchemaMethods;
+					}>('tagTree');
+					course.tagTree = tagTree.toData();
 				}
 				return course;
 			},
