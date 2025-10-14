@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { InternalServerError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
 import Course from '~/schemas/course/Course';
-import createCoursePayloadSchema from '~/schemas/course/course.schema.json';
+import createCoursePayloadSchema from '~/schemas/course/create-course.schema.json';
 import type { ITimestamped } from '~/schemas/SchemaTypes';
 import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';

@@ -4,29 +4,17 @@ import mongoose from 'mongoose';
 import { InternalServerError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
 import { verifyCourseId } from '~/middleware/course';
-import type {
-	IQuestion,
-	QuestionContentType,
-	QuestionSourceType,
-} from '~/schemas/question/Question';
+import type { IQuestion } from '~/schemas/question/Question';
 import Question from '~/schemas/question/Question';
-import createQuestionPayloadSchema from '~/schemas/question/question.schema.json';
+import createQuestionPayloadSchema, {
+	type CreateQuestionPayload,
+} from '~/schemas/question/create-question.schema';
 import type { RouterRequestHandler } from '~/types/rest';
-
-type CreateQuestionRequestPayload = {
-	course: string;
-	title: string;
-	description?: string;
-	contentType?: QuestionContentType;
-	content: string;
-	source: QuestionSourceType;
-	sourceTags?: string[];
-};
 
 const handleCreateQuestion: RouterRequestHandler<
 	IQuestion,
 	{},
-	CreateQuestionRequestPayload
+	CreateQuestionPayload
 > = async (request, response) => {
 	const { valid } = validate(request.body ?? {}, createQuestionPayloadSchema);
 	if (!valid) {

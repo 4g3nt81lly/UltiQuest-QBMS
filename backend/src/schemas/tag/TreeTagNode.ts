@@ -12,26 +12,14 @@ export interface ITreeTagNode extends ITimestamped {
 	id: string;
 	name: string;
 	description: string;
-	parent?: ITreeTagNode;
-	children: ITreeTagNode[];
 	metadata: ITreeTagMetadata;
 }
 
-export type PayloadTreeTagNode =
-	| ITreeTagNode['id']
-	| {
-			name: string;
-			description: string;
-			children: PayloadTreeTagNode[];
-			metadata: ITreeTagMetadata;
-	  };
-
 export interface ITreeTagNodeSchema extends ITimestampedSchema {
 	readonly _id: Types.ObjectId;
+	readonly course: Types.ObjectId;
 	name: string;
 	description: string;
-	parent?: Types.ObjectId;
-	children: Types.ObjectId[];
 	metadata: ITreeTagMetadataSchema & ITreeTagMetadataMethods;
 }
 
@@ -45,10 +33,16 @@ const TreeTagNodeSchema = new Schema<
 	ITreeTagNodeSchemaMethods
 >(
 	{
+		course: {
+			type: Schema.Types.ObjectId,
+			ref: 'Course',
+			cast: 'Invalid type: course',
+			required: [true, 'A tree tag must belong to a course.'],
+		},
 		name: {
 			type: String,
 			cast: 'Invalid type: name',
-			required: [true, 'A tree tag node must have a name.'],
+			required: [true, 'A tree tag must have a name.'],
 			trim: true,
 			minLength: [1, 'Tree tag name must not be empty.'],
 			maxLength: [
@@ -67,21 +61,6 @@ const TreeTagNodeSchema = new Schema<
 				`A tree tag description must not be longer than ${Constants.TREE_TAG_DESCRIPTION_MAX_LENGTH} characters.`,
 			],
 		},
-		parent: {
-			type: Schema.Types.ObjectId,
-			ref: 'TreeTagNode',
-			cast: 'Invalid type: parent',
-		},
-		children: {
-			type: [
-				{
-					type: Schema.Types.ObjectId,
-					ref: 'TreeTagNode',
-				},
-			],
-			required: [true, 'List of children is required.'],
-			default: () => [],
-		},
 		metadata: {
 			type: TreeTagMetadataSchema,
 			required: [true, 'Tree tag metadata is required.'],
@@ -91,28 +70,14 @@ const TreeTagNodeSchema = new Schema<
 	{
 		methods: {
 			toData() {
-				const data: ITreeTagNode = {
+				return {
 					id: this._id.toHexString(),
 					name: this.name,
 					description: this.description,
-					children: [],
 					metadata: this.metadata,
 					createdAt: this.createdAt,
 					updatedAt: this.updatedAt,
 				};
-				if (this.parent && this.populated('parent')) {
-					const { parent } = this.$assertPopulated<{
-						parent: ITreeTagNodeSchema & ITreeTagNodeSchemaMethods;
-					}>('parent');
-					data.parent = parent.toData();
-				}
-				if (this.populated('children')) {
-					const { children } = this.$assertPopulated<{
-						children: (ITreeTagNodeSchema & ITreeTagNodeSchemaMethods)[];
-					}>('children');
-					data.children = children.map((child) => child.toData());
-				}
-				return data;
 			},
 		},
 		timestamps: true,

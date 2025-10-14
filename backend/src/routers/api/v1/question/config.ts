@@ -2,6 +2,7 @@ import { authenticateRequest } from '~/middleware/auth';
 import type { IRouter } from '~/types/rest';
 import handleCreateQuestion from './create';
 import handleDeleteQuestion from './delete';
+import handleEditQuestion from './edit';
 import handleGetQuestion from './get';
 import handleRenderQuestion from './render';
 
@@ -10,14 +11,19 @@ export default {
 	middleware: [authenticateRequest],
 	endpoints: [
 		{
+			path: '/create',
+			method: 'post',
+			handler: handleCreateQuestion,
+		},
+		{
 			path: '/:questionId',
 			method: 'get',
 			handler: handleGetQuestion,
 		},
 		{
-			path: '/create',
-			method: 'post',
-			handler: handleCreateQuestion,
+			path: '/:questionId',
+			method: 'put',
+			handler: handleEditQuestion,
 		},
 		{
 			path: '/:questionId',

@@ -6,12 +6,11 @@ import type {
 	IQuestionSchemaMethods,
 } from '../question/Question';
 import type { ISendableSchema, ITimestamped, ITimestampedSchema } from '../SchemaTypes';
-import type {
-	ITreeTagNode,
-	ITreeTagNodeSchema,
-	ITreeTagNodeSchemaMethods,
-} from '../tag/TreeTagNode';
 import type { IUser, IUserSchema, IUserSchemaMethods } from '../user/User';
+import CourseTagTreeNodeSchema, {
+	type ICourseTagTreeNode,
+	type ICourseTagTreeNodeSchema,
+} from './CourseTagTree';
 
 export interface ICourse extends ITimestamped {
 	id: string;
@@ -19,7 +18,7 @@ export interface ICourse extends ITimestamped {
 	description: string;
 	readme: string;
 	users?: IUser[];
-	tagTree?: ITreeTagNode;
+	tagTree?: ICourseTagTreeNode;
 	questions?: IQuestion[];
 }
 
@@ -29,7 +28,7 @@ export interface ICourseSchema extends ITimestampedSchema {
 	description: string;
 	readme: string;
 	users: Types.ObjectId[];
-	tagTree?: Types.ObjectId;
+	tagTree?: ICourseTagTreeNodeSchema;
 }
 
 export interface ICourseSchemaVirtuals {
@@ -98,8 +97,7 @@ const CourseSchema = new Schema<
 			},
 		},
 		tagTree: {
-			type: Schema.Types.ObjectId,
-			ref: 'TreeTagNode',
+			type: CourseTagTreeNodeSchema,
 			cast: 'Invalid type: tag tree',
 		},
 	},
@@ -134,12 +132,6 @@ const CourseSchema = new Schema<
 						questions: (IQuestionSchema & IQuestionSchemaMethods)[];
 					}>('questions');
 					course.questions = questions.map((question) => question.toData());
-				}
-				if (this.populated('tagTree')) {
-					const { tagTree } = this.$assertPopulated<{
-						tagTree: ITreeTagNodeSchema & ITreeTagNodeSchemaMethods;
-					}>('tagTree');
-					course.tagTree = tagTree.toData();
 				}
 				return course;
 			},
