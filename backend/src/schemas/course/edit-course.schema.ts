@@ -3,7 +3,7 @@ import type { ITreeTagMetadata } from '../tag/TreeTagMetadata';
 
 export type NewTreeTagNodePayload = {
 	name: string;
-	description: string;
+	description?: string;
 	children: TagTreeEditPayload[];
 	metadata?: ITreeTagMetadata;
 };
@@ -60,7 +60,7 @@ export default {
 					$ref: '#/definitions/treeTagMetadata',
 				},
 			},
-			required: ['name', 'description', 'children'],
+			required: ['name', 'children'],
 			additionalProperties: false,
 		},
 		editExistingTreeTagNode: {

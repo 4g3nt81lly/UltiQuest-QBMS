@@ -124,8 +124,11 @@ const handleEditCourse: RouterRequestHandler<
 				// Create new tree tag nodes before updating course tag tree
 				const newTreeTagDocuments = newTreeTagArray.map((newTreeTag) => {
 					const treeTag: Partial<ITreeTagNode> = {
-						description: newTreeTag.description,
+						name: newTreeTag.name,
 					};
+					if (newTreeTag.description) {
+						treeTag.description = newTreeTag.description;
+					}
 					if (newTreeTag.metadata) {
 						treeTag.metadata = newTreeTag.metadata;
 					}
