@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft-07/schema",
-	"$id": "/v1/question-import.schema.json",
+	"$id": "/v1/question-import-query.schema.json",
 	"description": "Schema for question import options query parameters",
 	"type": "object",
 	"properties": {

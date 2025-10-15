@@ -3,7 +3,7 @@ import { validate } from 'jsonschema';
 import { NoOperationError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
 import { QuestionSourceType } from '~/schemas/question/Question';
-import questionImportSchema from '~/schemas/question/question-import.schema.json';
+import questionImportSchema from '~/schemas/question/question-import-query.schema.json';
 import type { RouterRequestHandler } from '~/types/rest';
 import handleImportPrairielearnQuestions from './import/handlePLQuestions';
 

@@ -1,5 +1,5 @@
 export interface ISendableSchema<T> {
-	toData(): T;
+	toData(...args: any[]): T;
 }
 
 export interface ITimestamped {

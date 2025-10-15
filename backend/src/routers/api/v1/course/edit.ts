@@ -11,67 +11,12 @@ import type {
 	TagTreeEditPayload,
 } from '~/schemas/course/edit-course.schema';
 import editCourseSchema from '~/schemas/course/edit-course.schema';
+import type { ITreeTagMetadata } from '~/schemas/tag/TreeTagMetadata';
 import TreeTagNode, { type ITreeTagNode } from '~/schemas/tag/TreeTagNode';
 import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';
+import type { Nullable } from '~/types/utility';
 import { isPresent } from '~/utils/validation';
-
-function isNewTreeTagNode(node: TagTreeEditPayload): node is NewTreeTagNodePayload {
-	return !isPresent((node as any).id);
-}
-
-function flattenNewTagTree(
-	nodeList: TagTreeEditPayload[],
-	newTreeTags: Record<NewTreeTagNodePayload['name'], NewTreeTagNodePayload>,
-	treeTagEdits: Record<EditTreeTagNodePayload['id'], EditTreeTagNodePayload>
-) {
-	// Iterative depth-first traversal
-	while (nodeList.length > 0) {
-		const node = nodeList.pop()!;
-		if (isNewTreeTagNode(node)) {
-			const newNodePayload = node as NewTreeTagNodePayload;
-			newTreeTags[newNodePayload.name] = newNodePayload;
-		} else {
-			// Existing tree tag node
-			const existingNodePayload = node as EditTreeTagNodePayload;
-			// Mark for edit only if at least one of name/description/metadata is provided
-			const { name, description, metadata } = existingNodePayload;
-			if (isPresent(name) || isPresent(description) || isPresent(metadata)) {
-				treeTagEdits[existingNodePayload.id] = existingNodePayload;
-			}
-		}
-		nodeList.push(...node.children);
-	}
-}
-
-function constructTagTree(
-	nodeList: TagTreeEditPayload[],
-	newTreeTagIds: Record<NewTreeTagNodePayload['name'], Types.ObjectId>
-): ICourseTagTreeNodeSchema {
-	const sentinelNode: ICourseTagTreeNodeSchema = {
-		node: new Types.ObjectId(),
-		children: [],
-	};
-	const parentNodeList = [sentinelNode];
-
-	while (nodeList.length > 0) {
-		const node = nodeList.pop()!;
-		const parentNode = parentNodeList.pop()!;
-		let newNode: ICourseTagTreeNodeSchema = {
-			node: isNewTreeTagNode(node)
-				? newTreeTagIds[node.name]
-				: new Types.ObjectId(node.id),
-			children: [],
-		};
-		parentNode.children.push(newNode);
-		for (const childNode of node.children) {
-			nodeList.push(childNode);
-			parentNodeList.push(newNode);
-		}
-	}
-
-	return sentinelNode.children[0];
-}
 
 const handleEditCourse: RouterRequestHandler<
 	'OK',
@@ -89,27 +34,13 @@ const handleEditCourse: RouterRequestHandler<
 	const editPayload = request.body;
 
 	const tagTree = editPayload.tagTree;
-	const newTreeTags: Record<NewTreeTagNodePayload['name'], NewTreeTagNodePayload> = {};
-	const treeTagEdits: Record<EditTreeTagNodePayload['id'], EditTreeTagNodePayload> = {};
-	if (tagTree) {
-		flattenNewTagTree([tagTree], newTreeTags, treeTagEdits);
-	}
-	const newTreeTagArray = Object.values(newTreeTags);
-	const treeTagEditsArray = Object.values(treeTagEdits);
+	const { newTreeTags, treeTagEdits } = getFlatNewTagTreeMaps(courseId, tagTree);
 
-	// No new tree tags should have the same name as the updated names
-	if (
-		newTreeTagArray.length > 0 &&
-		treeTagEditsArray.some((treeTagEdit) => newTreeTags[treeTagEdit.name!])
-	) {
-		throw new InvalidRequestError('Duplicate new tree tag names.');
-	}
-
-	// No new tree tags should have the same name as the existing ones
+	// No new tree tags should have the same name as the existing tree tags
 	if (
 		await TreeTagNode.exists({
 			course: courseId,
-			name: { $in: newTreeTagArray.map((newTreeTag) => newTreeTag.name) },
+			name: { $in: Array.from(newTreeTags.keys()) },
 		})
 	) {
 		throw new InvalidRequestError('Duplicate new tree tag names.');
@@ -122,29 +53,17 @@ const handleEditCourse: RouterRequestHandler<
 			const newTreeTagIds: Record<NewTreeTagNodePayload['name'], Types.ObjectId> = {};
 			if (newTreeTags) {
 				// Create new tree tag nodes before updating course tag tree
-				const newTreeTagDocuments = newTreeTagArray.map((newTreeTag) => {
-					const treeTag: Record<string, any> = {
-						course: courseId,
-						name: newTreeTag.name,
-					};
-					if (newTreeTag.description) {
-						treeTag.description = newTreeTag.description;
-					}
-					if (newTreeTag.metadata) {
-						treeTag.metadata = newTreeTag.metadata;
-					}
-					return treeTag;
-				});
-				const newTreeTags = await TreeTagNode.create(newTreeTagDocuments, {
+				await TreeTagNode.create(Array.from(newTreeTags.values()), {
 					ordered: true,
 					session,
+				}).then((newTreeTags) => {
+					for (const newTreeTag of newTreeTags) {
+						newTreeTagIds[newTreeTag.name] = newTreeTag._id;
+					}
 				});
-				for (const newTreeTag of newTreeTags) {
-					newTreeTagIds[newTreeTag.name] = newTreeTag._id;
-				}
 			}
 			// Update existing tag tree nodes
-			for (const treeTagEdit of treeTagEditsArray) {
+			for (const treeTagEdit of treeTagEdits) {
 				const { id, name: newName, description: newDescription, metadata } = treeTagEdit;
 				const updateDocument: Partial<ITreeTagNode> = {
 					metadata: metadata ?? {},
@@ -166,21 +85,21 @@ const handleEditCourse: RouterRequestHandler<
 			}
 			// Update course details
 			const { name: newName, description: newDescription } = editPayload;
-			const courseUpdate: Record<string, any> = {
+			const courseUpdates: Record<string, any> = {
 				$set: {},
 			};
 			if (isPresent(newName)) {
-				courseUpdate.$set.name = newName;
+				courseUpdates.$set.name = newName;
 			}
 			if (isPresent(newDescription)) {
-				courseUpdate.$set.description = newDescription;
+				courseUpdates.$set.description = newDescription;
 			}
 			if (tagTree) {
-				courseUpdate.$set.tagTree = constructTagTree([tagTree], newTreeTagIds);
+				courseUpdates.$set.tagTree = constructTagTree(tagTree, newTreeTagIds);
 			} else if (tagTree === null) {
-				courseUpdate.$unset = { tagTree: '' };
+				courseUpdates.$unset = { tagTree: '' };
 			}
-			return Course.findOneAndUpdate({ _id: courseId, users: userId }, courseUpdate, {
+			return Course.findOneAndUpdate({ _id: courseId, users: userId }, courseUpdates, {
 				runValidators: true,
 				session,
 				new: true,
@@ -195,5 +114,100 @@ const handleEditCourse: RouterRequestHandler<
 	}
 	return 'OK' as const;
 };
+
+function isNewTreeTagNode(node: TagTreeEditPayload): node is NewTreeTagNodePayload {
+	return !isPresent((node as any).id);
+}
+
+type NewTreeTagNodeDocument = {
+	course: string;
+	name: string;
+	description?: string;
+	metadata?: ITreeTagMetadata;
+};
+
+function getFlatNewTagTreeMaps(
+	courseId: string,
+	tagTreePayload?: Nullable<TagTreeEditPayload>
+) {
+	const newTreeTags: Map<NewTreeTagNodePayload['name'], NewTreeTagNodeDocument> =
+		new Map();
+	const treeTagEdits: EditTreeTagNodePayload[] = [];
+	if (isPresent(tagTreePayload)) {
+		// Iterative depth-first traversal
+		const nodeList = [tagTreePayload];
+
+		while (nodeList.length > 0) {
+			const node = nodeList.pop()!;
+			if (isNewTreeTagNode(node)) {
+				// No two new tree tag nodes can have the same name
+				if (newTreeTags.has(node.name)) {
+					throw new InvalidRequestError('Duplicate new tree tag names.');
+				}
+				const treeTagDocument: NewTreeTagNodeDocument = {
+					course: courseId,
+					name: node.name,
+				};
+				if (node.description) {
+					treeTagDocument.description = node.description;
+				}
+				if (node.metadata) {
+					treeTagDocument.metadata = node.metadata;
+				}
+				newTreeTags.set(node.name, treeTagDocument);
+			} else {
+				// Existing tree tag node
+				// Mark for edit only if at least one of name/description/metadata is provided
+				const { name, description, metadata } = node;
+				if (isPresent(name) || isPresent(description) || isPresent(metadata)) {
+					treeTagEdits.push(node);
+				}
+			}
+			nodeList.push(...node.children);
+		}
+	}
+
+	// No new tree tags should have the same name as the updated names
+	if (
+		newTreeTags.size > 0 &&
+		treeTagEdits.some(
+			(treeTagEdit) => treeTagEdit.name && newTreeTags.has(treeTagEdit.name)
+		)
+	) {
+		throw new InvalidRequestError('Duplicate new tree tag names.');
+	}
+
+	return { newTreeTags, treeTagEdits };
+}
+
+function constructTagTree(
+	tagTree: TagTreeEditPayload,
+	newTreeTagIds: Record<NewTreeTagNodePayload['name'], Types.ObjectId>
+): ICourseTagTreeNodeSchema {
+	const sentinelNode: ICourseTagTreeNodeSchema = {
+		node: new Types.ObjectId(),
+		children: [],
+	};
+	const parentNodeList = [sentinelNode];
+
+	const nodeList = [tagTree];
+	while (nodeList.length > 0) {
+		const node = nodeList.pop()!;
+		const parentNode = parentNodeList.pop()!;
+		let newNode: ICourseTagTreeNodeSchema = {
+			node: isNewTreeTagNode(node)
+				? newTreeTagIds[node.name]
+				: new Types.ObjectId(node.id),
+			children: [],
+		};
+		parentNode.children.push(newNode);
+		for (const childNode of node.children) {
+			nodeList.push(childNode);
+			parentNodeList.push(newNode);
+		}
+	}
+
+	return sentinelNode.children[0];
+}
 
 export default handleEditCourse;

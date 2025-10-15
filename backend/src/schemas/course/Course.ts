@@ -35,7 +35,9 @@ export interface ICourseSchemaVirtuals {
 	questions: IQuestionSchema[];
 }
 
-export interface ICourseSchemaMethods extends ISendableSchema<ICourse> {}
+export interface ICourseSchemaMethods extends ISendableSchema<ICourse> {
+	toData(tagTree?: ICourseTagTreeNode): ICourse;
+}
 
 type CourseModelType = Model<
 	ICourseSchema,
@@ -112,7 +114,7 @@ const CourseSchema = new Schema<
 			},
 		},
 		methods: {
-			toData(): ICourse {
+			toData(tagTree?: ICourseTagTreeNode): ICourse {
 				const course: ICourse = {
 					id: this._id.toHexString(),
 					name: this.name,
@@ -132,6 +134,9 @@ const CourseSchema = new Schema<
 						questions: (IQuestionSchema & IQuestionSchemaMethods)[];
 					}>('questions');
 					course.questions = questions.map((question) => question.toData());
+				}
+				if (tagTree) {
+					course.tagTree = tagTree;
 				}
 				return course;
 			},
