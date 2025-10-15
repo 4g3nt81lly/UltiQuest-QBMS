@@ -123,7 +123,8 @@ const handleEditCourse: RouterRequestHandler<
 			if (newTreeTags) {
 				// Create new tree tag nodes before updating course tag tree
 				const newTreeTagDocuments = newTreeTagArray.map((newTreeTag) => {
-					const treeTag: Partial<ITreeTagNode> = {
+					const treeTag: Record<string, any> = {
+						course: courseId,
 						name: newTreeTag.name,
 					};
 					if (newTreeTag.description) {
@@ -134,7 +135,10 @@ const handleEditCourse: RouterRequestHandler<
 					}
 					return treeTag;
 				});
-				const newTreeTags = await TreeTagNode.create(newTreeTagDocuments, { session });
+				const newTreeTags = await TreeTagNode.create(newTreeTagDocuments, {
+					ordered: true,
+					session,
+				});
 				for (const newTreeTag of newTreeTags) {
 					newTreeTagIds[newTreeTag.name] = newTreeTag._id;
 				}
