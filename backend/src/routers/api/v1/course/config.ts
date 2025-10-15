@@ -3,6 +3,7 @@ import { verifyCourse } from '~/middleware/course';
 import type { IRouter } from '~/types/rest';
 import handleCreateCourse from './create';
 import handleDeleteCourse from './delete';
+import handleEditCourse from './edit';
 import handleGetCourse from './get';
 import handleImportQuestions from './import';
 import handleDeleteQuestions from './questions/delete';
@@ -13,14 +14,19 @@ export default {
 	middleware: [authenticateRequest],
 	endpoints: [
 		{
+			path: '/create',
+			method: 'post',
+			handler: handleCreateCourse,
+		},
+		{
 			path: '/:courseId',
 			method: 'get',
 			handler: handleGetCourse,
 		},
 		{
-			path: '/create',
-			method: 'post',
-			handler: handleCreateCourse,
+			path: '/:courseId',
+			method: 'put',
+			handler: handleEditCourse,
 		},
 		{
 			path: '/:courseId/import',
