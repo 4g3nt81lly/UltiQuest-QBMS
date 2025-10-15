@@ -1,39 +1,55 @@
 import type { ReactSetter } from '@client/types';
-import type { Dimension, Frame, Position, Size } from '@shared/types/layout';
-import type { IQuestion, IQuestionTreeTagNode } from '@shared/types/model/Question';
-import { copyArray } from '@shared/utils/array';
+import type { Frame, Size } from '@shared/types/layout';
+import type { ICourseTagTreeNode } from '@shared/types/model/TreeTag';
 import {
 	ReactFlow,
 	Background as ReactFlowBackground,
 	Controls as ReactFlowControls,
+	useEdgesState,
+	useNodesState,
+	useReactFlow,
+	type OnNodesChange,
 	type Edge as ReactFlowEdge,
 	type Node as ReactFlowNode,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { layoutFromMap } from 'entitree-flex';
-import { useState } from 'react';
+import { useRef } from 'react';
 import ClientComponent from './ClientComponent';
 
 // TODO: Add error boundary for TreeTagsGraphView
 
 export const REACT_FLOW_ANIMATION_DURATION = 1000;
 
+export type TreeTagReactFlowNode = ReactFlowNode<{
+	label: string;
+	tagNode?: ICourseTagTreeNode;
+	isRoot: boolean;
+	[key: string]: any;
+}>;
+
 export type TreeTagsViewProps = {
-	treeTagComponents: ITreeTagComponent[];
-	setTreeTagComponents?: ReactSetter<ITreeTagComponent[]>;
+	tagTree?: ICourseTagTreeNode;
+	setTagTree?: ReactSetter<ICourseTagTreeNode>;
 };
 
 export default function TreeTagsGraphView(props: TreeTagsViewProps) {
-	const { treeTagComponents } = props;
+	const { tagTree } = props;
 
-	const { nodes, edges, groupNodes } = getReactFlowGraph(treeTagComponents, {
-		groupMargin: 30,
-		groupPadding: 30,
-	});
+	const { nodes, edges } = tagTree ? getReactFlowGraph(tagTree) : { nodes: [], edges: [] };
+	const [treeTagNodes, setTreeTagNodes, onTreeTagNodesChange] =
+		useNodesState<TreeTagReactFlowNode>(nodes);
+	const [treeTagEdges, setTreeTagEdges, onTreeTagEdgesChange] = useEdgesState(edges);
 
-	// Group nodes precede regular nodes: https://reactflow.dev/learn/layouting/sub-flows
-	const [treeTagNodes, setTreeTagNodes] = useState<ReactFlowNode[]>([...groupNodes, ...nodes]);
-	const [treeTagEdges, setTreeTagEdges] = useState<ReactFlowEdge[]>(edges);
+	const reactFlow = useReactFlow<TreeTagReactFlowNode, ReactFlowEdge>();
+
+	const selectedNodesRef = useRef<TreeTagReactFlowNode[]>([]);
+	const selectedEdgesRef = useRef<ReactFlowEdge[]>([]);
+
+	const handleNodesChange: OnNodesChange<TreeTagReactFlowNode> = (changes) => {
+		onTreeTagNodesChange(changes);
+		// TODO: Custom interaction handling
+	};
 
 	return (
 		<ClientComponent>
@@ -41,6 +57,13 @@ export default function TreeTagsGraphView(props: TreeTagsViewProps) {
 				key="treeTagsGraphView"
 				nodes={treeTagNodes}
 				edges={treeTagEdges}
+				onNodesChange={handleNodesChange}
+				onEdgesChange={onTreeTagEdgesChange}
+				onSelectionChange={({ nodes: selectedNodes, edges: selectedEdges }) => {
+					selectedNodesRef.current = selectedNodes;
+					selectedEdgesRef.current = selectedEdges;
+				}}
+				multiSelectionKeyCode={['Meta', 'Shift']}
 				fitView
 				panOnScroll
 				minZoom={0.2}
@@ -53,175 +76,74 @@ export default function TreeTagsGraphView(props: TreeTagsViewProps) {
 	);
 }
 
-export interface ITreeTagComponent {
-	id: string;
-	name: string;
-	root: IQuestionTreeTagNode;
-}
-
 export type ReactFlowGraph = {
-	nodes: ReactFlowNode[];
+	nodes: TreeTagReactFlowNode[];
 	edges: ReactFlowEdge[];
-	groupNodes: ReactFlowNode[];
 };
 
-export type ReactFlowGraphOptions = {
-	groupMargin: number;
-	groupPadding: number;
-};
+export type ReactFlowGraphOptions = {};
 
 export function getReactFlowGraph(
-	treeTagComponents: ITreeTagComponent[],
-	options: ReactFlowGraphOptions
+	tagTree: ICourseTagTreeNode,
+	options: ReactFlowGraphOptions = {}
 ): ReactFlowGraph {
-	if (treeTagComponents.length === 0) {
-		return { nodes: [], edges: [], groupNodes: [] };
-	}
-	const layouts = getTreeTagLayouts(treeTagComponents);
-
-	// Dimensions of the tree layouts themselves
-	const layoutDimensions: Record<string, Dimension> = {};
-	let nodeCount = 0;
-	const { totalWidth, totalHeight, maxWidth, maxHeight } = Object.entries(layouts).reduce(
-		(previous, [componentId, layout]) => {
-			const { width, height } = getTreeTagLayoutFrame(layout);
-			layoutDimensions[componentId] = { x: width, y: height };
-
-			nodeCount += layout.nodes.length;
-
-			return {
-				totalWidth: previous.totalWidth + width,
-				maxWidth: Math.max(previous.maxWidth, width),
-				totalHeight: previous.totalHeight + height,
-				maxHeight: Math.max(previous.maxHeight, height),
-			};
-		},
-		{ totalWidth: 0, maxWidth: -Infinity, totalHeight: 0, maxHeight: -Infinity }
-	);
-	// Whichever (horizontal/vertical) ratio is closer to 1 is preferred
-	const horizontalWeight = Math.abs(totalWidth / maxHeight - 1.0);
-	const verticalWeight = Math.abs(maxWidth / totalHeight - 1.0);
-	const orientation: keyof Dimension = horizontalWeight <= verticalWeight ? 'x' : 'y';
-	const crossAxis: keyof Dimension = orientation === 'x' ? 'y' : 'x';
-
-	// Sort tree tag components by cross axis dimension in descending order
-	treeTagComponents.sort(
-		(c1, c2) => layoutDimensions[c2.id][crossAxis] - layoutDimensions[c1.id][crossAxis]
-	);
-
-	// Allocate fixed-size arrays to avoid array resizing
-	const nodes: ReactFlowNode[] = new Array(nodeCount);
-	// Theorem. Any tree of n nodes has exactly n - 1 edges.
-	const edges: ReactFlowEdge[] = new Array(nodeCount - treeTagComponents.length);
-	const groupNodes: ReactFlowNode[] = new Array(treeTagComponents.length);
-
-	const offset: Dimension = { x: 0, y: 0 };
-	const offsetIncrement = (options.groupPadding + options.groupMargin) * 2;
-	for (
-		let index = 0, nodeCursor = 0, edgeCursor = 0, groupNodeCursor = 0;
-		index < treeTagComponents.length;
-		index++
-	) {
-		const component = treeTagComponents[index];
-		const layout = layouts[component.id];
-		const layoutDimension = layoutDimensions[component.id];
-
-		const subgraph = getReactFlowGraphFromLayout(layout, component, options, offset);
-
-		copyArray(subgraph.nodes, nodes, nodeCursor);
-		copyArray(subgraph.edges, edges, edgeCursor);
-		copyArray(subgraph.groupNodes, groupNodes, groupNodeCursor);
-		nodeCursor += subgraph.nodes.length;
-		edgeCursor += subgraph.edges.length;
-		groupNodeCursor += subgraph.groupNodes.length;
-
-		offset[orientation] += layoutDimension[orientation] + offsetIncrement;
-	}
-
-	return { nodes, edges, groupNodes };
+	const layout = getTreeTagLayout(tagTree);
+	return getReactFlowGraphFromLayout(layout, options);
 }
 
-function getTreeTagLayouts(treeTagComponents: ITreeTagComponent[]) {
-	const layouts: Record<string, TreeTagLayout> = {};
-	for (const component of treeTagComponents) {
-		const flatMap: Record<number, TreeTagFlatNode> = {};
-		flattenTagTree(component.root, flatMap, 0);
-		// TODO: Make the layout options customizable
-		layouts[component.id] = layoutFromMap(0, flatMap, {
-			firstDegreeSpacing: 50,
-			secondDegreeSpacing: 50,
-			sourceTargetSpacing: 50,
-		});
-	}
-	return layouts;
+function getTreeTagLayout(tagTree: ICourseTagTreeNode): TreeTagLayout {
+	const flatMap: Record<number, TreeTagFlatNode> = {};
+	flattenTagTree(tagTree, flatMap, 0);
+	// TODO: Make the layout options customizable
+	return layoutFromMap(0, flatMap, {
+		firstDegreeSpacing: 50,
+		secondDegreeSpacing: 50,
+		sourceTargetSpacing: 50,
+	});
 }
 
 function getReactFlowGraphFromLayout(
 	layout: TreeTagLayout,
-	component: ITreeTagComponent,
-	options: ReactFlowGraphOptions,
-	offset: Partial<Position> = {}
+	options: ReactFlowGraphOptions
 ): ReactFlowGraph {
-	const { x: offsetX = 0, y: offsetY = 0 } = offset;
-	const { groupPadding } = options;
-
-	const rootNode = getLayoutRootNode(layout);
-	const frame = getTreeTagLayoutFrame(layout);
-	const groupNode: ReactFlowNode = {
-		id: component.id,
-		type: 'group',
-		data: { label: null },
-		position: { x: offsetX, y: offsetY },
-		width: frame.width + groupPadding * 2,
-		height: frame.height + groupPadding * 2,
-	};
-	// Root is by default at (0, 0) but the layout may not be symmetric, hence the horizontal
-	// offset should be determined by the distance from the root node to the left bound
-	const baseOffset: Position = {
-		x: rootNode.x - frame.x + groupPadding,
-		y: groupPadding,
-	};
-
-	const nodes: ReactFlowNode[] = [];
+	const nodes: TreeTagReactFlowNode[] = [];
 	const edges: ReactFlowEdge[] = [];
 	for (const layoutNode of layout.nodes) {
-		const sourceId = getReactFlowNodeId(component.id, layoutNode.id, layoutNode.tagNode);
+		const sourceId = layoutNode.tagNode.node.id;
 		nodes.push({
 			id: sourceId,
-			position: {
-				// Relative to group node
-				x: layoutNode.x + baseOffset.x,
-				y: layoutNode.y + baseOffset.y,
-			},
+			position: { x: layoutNode.x, y: layoutNode.y },
 			width: layoutNode.width, // Use layout width for consistency
 			// height: layoutNode.height,
-			data: { label: layoutNode.tagNode.name },
-			parentId: component.id,
-			expandParent: true,
+			data: {
+				label: layoutNode.tagNode.node.name,
+				tagNode: layoutNode.tagNode,
+				isRoot: !!layoutNode.isRoot,
+			},
+			style: {
+				padding: '0.3rem 0.5rem',
+				borderRadius: '0.5rem',
+			},
 		});
 		for (const childId of layoutNode.children ?? []) {
-			const targetTag = layout.map[childId].tagNode;
-			const targetId = getReactFlowNodeId(component.id, childId, targetTag);
+			const targetTag: ICourseTagTreeNode = layout.map[childId].tagNode;
+			const targetId = targetTag.node.id;
 			edges.push({
 				id: `${sourceId} -> ${targetId}`,
 				source: sourceId,
 				target: targetId,
+				type: 'straight',
+				markerEnd: {
+					type: 'arrowclosed',
+				},
 			});
 		}
 	}
-	return { nodes, edges, groupNodes: [groupNode] };
+	return { nodes, edges };
 }
 
 function getLayoutRootNode(layout: TreeTagLayout) {
 	return layout.nodes.find((layoutNode) => layoutNode.isRoot)!;
-}
-
-export function getReactFlowNodeId(
-	componentId: string,
-	layoutNodeId: number,
-	tagNode: IQuestionTreeTagNode
-) {
-	return `${componentId}: ${layoutNodeId}. ${tagNode.name}`;
 }
 
 type TreeTagLayout = ReturnType<typeof layoutFromMap<TreeTagFlatNode>>;
@@ -229,60 +151,39 @@ type TreeTagLayout = ReturnType<typeof layoutFromMap<TreeTagFlatNode>>;
 export type TreeTagFlatNode = {
 	id: number;
 	children?: number[];
-	tagNode: IQuestionTreeTagNode;
+	tagNode: ICourseTagTreeNode;
 } & Size;
 
+// TODO: Make this iterative
 export function flattenTagTree(
-	treeTag: IQuestionTreeTagNode,
+	tagTreeNode: ICourseTagTreeNode,
 	flatMap: Record<number, TreeTagFlatNode>,
 	id: number
 ) {
-	const textBoxSize = getTextBoxSize(treeTag.name);
-	if (treeTag.children.length === 0) {
-		flatMap[id] = { id, tagNode: treeTag, ...textBoxSize };
+	const textBoxSize = getTextBoxSize(tagTreeNode.node.name);
+	if (tagTreeNode.children.length === 0) {
+		flatMap[id] = { id, tagNode: tagTreeNode, ...textBoxSize };
 		return id;
 	}
 	const childIds: number[] = [];
 	let nextId = id;
-	for (const childTag of treeTag.children) {
+	for (const childTag of tagTreeNode.children) {
 		childIds.push(++nextId);
 		nextId = flattenTagTree(childTag, flatMap, nextId);
 	}
-	flatMap[id] = { id, tagNode: treeTag, ...textBoxSize, children: childIds };
+	flatMap[id] = { id, tagNode: tagTreeNode, ...textBoxSize, children: childIds };
 	return nextId;
 }
 
-export function getTreeTagComponents(question: IQuestion): ITreeTagComponent[] {
-	return question.treeTags.map((treeTag, index) => ({
-		id: `${question.id}[${index}]`,
-		name: question.title,
-		root: treeTag.root,
-	}));
-}
-
-export function getTreeTagInfo(treeTagComponents: ITreeTagComponent[]): {
-	uniqueTreeTags: Record<string, string>;
-	totalNodeCount: number;
-} {
-	const uniqueTreeTags: Record<string, string> = {};
-	const totalNodeCount = treeTagComponents.reduce((count, treeTagComponent) => {
-		const flatMap: Record<number, TreeTagFlatNode> = {};
-		flattenTagTree(treeTagComponent.root, flatMap, 0);
-		Object.values(flatMap).forEach((flatNode) => {
-			const tagName = flatNode.tagNode.name;
-			const tagNode = uniqueTreeTags[tagName];
-			if (!tagNode) {
-				const reactFlowNodeId = getReactFlowNodeId(
-					treeTagComponent.id,
-					flatNode.id,
-					flatNode.tagNode
-				);
-				uniqueTreeTags[tagName] = reactFlowNodeId;
-			}
-		});
-		return count + Object.keys(flatMap).length;
-	}, 0);
-	return { uniqueTreeTags, totalNodeCount };
+export function getFlatTagTree(tagTree: ICourseTagTreeNode) {
+	const tagTreeNodes: ICourseTagTreeNode[] = [];
+	const nodeList = [tagTree];
+	while (nodeList.length > 0) {
+		const node = nodeList.pop()!;
+		tagTreeNodes.push(node);
+		nodeList.push(...node.children);
+	}
+	return tagTreeNodes;
 }
 
 function getTreeTagLayoutFrame(layout: TreeTagLayout): Frame {
@@ -291,8 +192,8 @@ function getTreeTagLayoutFrame(layout: TreeTagLayout): Frame {
 	return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-const GLYPH_WIDTH = 12,
-	GLYPH_HEIGHT = 20;
+const GLYPH_WIDTH = 20,
+	GLYPH_HEIGHT = 22;
 const NODE_PADDING_X = 7,
 	NODE_PADDING_Y = 4;
 const NODE_MAX_WIDTH = 120;

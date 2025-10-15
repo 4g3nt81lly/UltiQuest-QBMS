@@ -13,7 +13,7 @@ export type QuestionTableColumn =
 	| 'title'
 	| 'description'
 	| 'source'
-	| 'sourceTags'
+	| 'plainTags'
 	| 'createdAt'
 	| 'updatedAt';
 
@@ -21,7 +21,7 @@ const questionTableColumnHeaders: Record<QuestionTableColumn, string> = {
 	title: 'Title',
 	description: 'Description',
 	source: 'Source',
-	sourceTags: 'Tags',
+	plainTags: 'Tags',
 	createdAt: 'Creation Date',
 	updatedAt: 'Last Modified',
 };
@@ -42,9 +42,9 @@ const questionTableRowComponents: Partial<
 		);
 	},
 	source: (question) => questionSourceTypeNames[question.source],
-	sourceTags: (question) => (
+	plainTags: (question) => (
 		<div className="flex flex-wrap gap-2 py-1">
-			{question.sourceTags.map((tag, index) => (
+			{question.plainTags.map((tag, index) => (
 				<Chip key={`${index}: ${tag}`} size="sm">
 					{tag}
 				</Chip>
@@ -70,7 +70,7 @@ export default function QuestionTable(props: QuestionTableProps) {
 	const [columns, setColumns] = useState<QuestionTableColumn[]>([
 		'title',
 		'description',
-		'sourceTags',
+		'plainTags',
 		'createdAt',
 		'source',
 	]);

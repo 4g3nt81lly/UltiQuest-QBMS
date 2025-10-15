@@ -1,7 +1,6 @@
 import MarkdownView from '@client/components/MarkdownView';
 import TreeTagsGraphView, {
-	getTreeTagComponents,
-	getTreeTagInfo,
+	getFlatTagTree,
 	REACT_FLOW_ANIMATION_DURATION,
 } from '@client/components/TreeTagsGraphView';
 import { editCourseDetails } from '@client/stores/course/summary/course-summary.slice';
@@ -11,6 +10,7 @@ import MenuBookIcon from '@mui/icons-material/MenuBook';
 import StyleIcon from '@mui/icons-material/Style';
 import { Accordion, AccordionDetails, AccordionSummary, Button, Chip, Typography } from '@mui/joy';
 import type { ICourse } from '@shared/types/model/Course';
+import type { ICourseTagTreeNode } from '@shared/types/model/TreeTag';
 import type { Nullable } from '@shared/types/utility';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import { useRef, useState, type SyntheticEvent } from 'react';
@@ -27,12 +27,9 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 	const [isEditingDescription, setIsEditingDescription] = useState(false);
 	const descriptionIsEmpty = !course.description?.trim();
 
-	const allSourceTags = Array.from(
-		new Set(course.questions.flatMap((question) => question.sourceTags))
+	const allPlainTags = Array.from(
+		new Set(course.questions.flatMap((question) => question.plainTags))
 	);
-	const treeTagComponents = course.questions.flatMap(getTreeTagComponents);
-	// If two tree tags with identical name exist, keep track of the first occurrence
-	const { uniqueTreeTags, totalNodeCount } = getTreeTagInfo(treeTagComponents);
 
 	const editDescription = () => {
 		setIsEditingDescription(true);
@@ -116,9 +113,9 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 			{/* TODO: Tag chips navigate to questions page filtered by selected tag */}
 			<div className="flex gap-3">
 				<StyleIcon fontSize="small" className="text-gray-400" />
-				{allSourceTags.length > 0 ? (
+				{allPlainTags.length > 0 ? (
 					<div className="flex flex-wrap gap-2">
-						{allSourceTags.map((tag) => (
+						{allPlainTags.map((tag) => (
 							<Chip key={tag}>{tag}</Chip>
 						))}
 					</div>
@@ -130,52 +127,37 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 			<ReactFlowProvider>
 				<div className="flex gap-3">
 					<AccountTreeIcon fontSize="small" className="text-gray-400" />
-					<TreeTagsSummaryAccordion
-						tagTreeCount={treeTagComponents.length}
-						totalNodeCount={totalNodeCount}
-						uniqueTreeTags={uniqueTreeTags}
-					/>
+					<TreeTagsSummaryAccordion tagTree={course.tagTree} />
 				</div>
-				{totalNodeCount > 0 && (
-					<div className="inset-shadow-light flex h-[50vh] w-full rounded-md">
-						<TreeTagsGraphView treeTagComponents={treeTagComponents} />
-					</div>
-				)}
+				<div className="inset-shadow-light flex h-[55vh] w-full rounded-md">
+					<TreeTagsGraphView tagTree={course.tagTree} />
+				</div>
 			</ReactFlowProvider>
 		</div>
 	);
 }
 
 type TreeTagsAccordionProps = {
-	tagTreeCount: number;
-	totalNodeCount: number;
-	uniqueTreeTags: Record<string, string>;
+	tagTree?: ICourseTagTreeNode;
 };
 
 function TreeTagsSummaryAccordion(props: TreeTagsAccordionProps) {
-	const { tagTreeCount, totalNodeCount, uniqueTreeTags } = props;
-	const uniqueTreeTagEntries = Object.entries(uniqueTreeTags);
+	const { tagTree } = props;
 
 	const [isExpanded, setExpanded] = useState(false);
 	const [selectedTreeTagNodeId, setSelectedTreeTagNodeId] = useState<Nullable<string>>(null);
 	const reactFlow = useReactFlow();
+
+	const flatTreeTagNodes = tagTree ? getFlatTagTree(tagTree) : [];
 
 	const zoomTo = (reactFlowNodeId: string) => {
 		const reactFlowNode = reactFlow.getNode(reactFlowNodeId);
 		if (!reactFlowNode) return;
 		const { width, height } = reactFlow.getNodesBounds([reactFlowNode]);
 
-		const groupNodeId = reactFlowNode.parentId;
-		const groupNode = reactFlow.getNode(groupNodeId ?? ''); // No node should exist with id 0
-
-		let baseOffset = { x: 0, y: 0 };
-		if (groupNode) {
-			baseOffset = groupNode.position;
-		}
-		if (!reactFlowNode) return;
-		const { x: relativeX, y: relativeY } = reactFlowNode.position;
-		const centerX = baseOffset.x + relativeX + width / 2;
-		const centerY = baseOffset.y + relativeY + height / 2;
+		const { x, y } = reactFlowNode.position;
+		const centerX = x + width / 2;
+		const centerY = y + height / 2;
 
 		reactFlow.setCenter(centerX, centerY, { zoom: 1.2, duration: REACT_FLOW_ANIMATION_DURATION });
 	};
@@ -199,25 +181,28 @@ function TreeTagsSummaryAccordion(props: TreeTagsAccordionProps) {
 
 	const summaryText = (
 		<Typography level="body-md" fontWeight="md">
-			{tagTreeCount} Tag Trees, {totalNodeCount} Nodes, {uniqueTreeTagEntries.length} Unique Tags
+			{flatTreeTagNodes.length} Tags
 		</Typography>
 	);
 
-	return tagTreeCount > 0 ? (
+	return flatTreeTagNodes.length > 0 ? (
 		<Accordion expanded={isExpanded} onChange={handleExpand} className="w-full shrink">
 			<AccordionSummary>{summaryText}</AccordionSummary>
 			<AccordionDetails className="transition-all duration-500">
 				<div className="my-3 flex flex-wrap gap-2">
-					{uniqueTreeTagEntries.map(([tagName, reactFlowNodeId]) => (
-						<Chip
-							key={tagName}
-							variant={selectedTreeTagNodeId === reactFlowNodeId ? 'outlined' : 'soft'}
-							color={selectedTreeTagNodeId === reactFlowNodeId ? 'primary' : 'neutral'}
-							onClick={() => toggleSelectedTreeTag(reactFlowNodeId)}
-						>
-							{tagName}
-						</Chip>
-					))}
+					{flatTreeTagNodes.map((treeTagNode) => {
+						const reactFlowNodeId = treeTagNode.node.id;
+						return (
+							<Chip
+								key={reactFlowNodeId}
+								variant={selectedTreeTagNodeId === reactFlowNodeId ? 'outlined' : 'soft'}
+								color={selectedTreeTagNodeId === reactFlowNodeId ? 'primary' : 'neutral'}
+								onClick={() => toggleSelectedTreeTag(reactFlowNodeId)}
+							>
+								{treeTagNode.node.name}
+							</Chip>
+						);
+					})}
 				</div>
 			</AccordionDetails>
 		</Accordion>

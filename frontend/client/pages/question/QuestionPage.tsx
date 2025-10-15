@@ -47,9 +47,9 @@ export default function QuestionPage() {
 
 			<div className="flex h-full flex-col gap-3 px-10 py-5">
 				<Typography level="h2">{question.title}</Typography>
-				{question.sourceTags.length > 0 && (
+				{question.plainTags.length > 0 && (
 					<div className="mb-1 flex flex-wrap gap-2">
-						{question.sourceTags.map((tag) => (
+						{question.plainTags.map((tag) => (
 							<Chip key={tag}>{tag}</Chip>
 						))}
 					</div>

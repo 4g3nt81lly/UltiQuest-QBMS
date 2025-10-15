@@ -1,3 +1,5 @@
+import type { ITreeTagNode } from './TreeTag';
+
 export interface IQuestion {
 	id: string;
 	course: string;
@@ -6,8 +8,8 @@ export interface IQuestion {
 	contentType: QuestionContentType;
 	content: string;
 	source: QuestionSourceType;
-	sourceTags: string[];
-	treeTags: IQuestionTreeTag[];
+	plainTags: string[];
+	treeTags: ITreeTagNode[];
 	metadata: any;
 	createdAt: string;
 	updatedAt: string;
@@ -17,7 +19,7 @@ export type IQuestionId = IQuestion['id'];
 
 export type EditableQuestion = Pick<
 	IQuestion,
-	'title' | 'description' | 'contentType' | 'content' | 'sourceTags'
+	'title' | 'description' | 'contentType' | 'content' | 'plainTags'
 >;
 
 export type Questions = IQuestion[];
@@ -34,16 +36,6 @@ export enum QuestionContentType {
 	TEXT = 0,
 	MARKDOWN = 1,
 	HTML = 2,
-}
-
-export interface IQuestionTreeTag {
-	root: IQuestionTreeTagNode;
-}
-
-export interface IQuestionTreeTagNode {
-	name: string;
-	description?: string;
-	children: IQuestionTreeTagNode[];
 }
 
 export type PLQuestionMetadata = {

@@ -10,13 +10,12 @@ export default {
 	path: '/course/:courseId/questions',
 	async handler({ server, request, response, renderer, processor }) {
 		const { courseId } = request.params;
-		// TODO: Use GET /course/:courseId/questions endpoint instead
 		// TODO: Handle more complicated search queries
 		let course: ICourse;
 		try {
 			course = await server
 				.backendAPI(request)
-				.get<ICourse>(`/course/${courseId}?populate=questions`, {
+				.get<ICourse>(`/course/${courseId}?questions`, {
 					expectedStatusCodes: [StatusCodes.OK],
 				});
 		} catch (error: any) {
