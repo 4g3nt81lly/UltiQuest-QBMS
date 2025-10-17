@@ -152,8 +152,25 @@ export default class TagTreeController {
 		return this.reactFlowInstance.getEdges();
 	}
 
+	get tagNames() {
+		const names = new Set<string>();
+		for (const node of this.reactFlowInstance.getNodes()) {
+			names.add(node.data.label);
+		}
+		return names;
+	}
+
 	getReactFlowNode(id: string) {
 		return this.reactFlowInstance.getNode(id);
+	}
+
+	validateTagName(name: string) {
+		const trimmed = name.trim();
+		if (trimmed === '') {
+			return false;
+		}
+		const existingNames = this.tagNames;
+		return !existingNames.has(trimmed);
 	}
 
 	addNode(position: Position, label: string = 'New Tag') {
@@ -163,6 +180,13 @@ export default class TagTreeController {
 		} while (this.reactFlowInstance.getNode(newNodeId));
 
 		this.adjacencyMap.set(newNodeId, { children: new Set() });
+
+		const existingNames = this.tagNames;
+		let counter = 1;
+		while (existingNames.has((label = label.trim()))) {
+			label = `${label} ${counter++}`;
+		}
+
 		// If no nodes exist, then the new node must be set as root
 		const newNodeIsRoot = this.reactFlowInstance.getNodes().length === 0;
 		const newNode: TreeTagReactFlowNode = {
@@ -179,8 +203,89 @@ export default class TagTreeController {
 		return newNode;
 	}
 
-	removeNode(id: string, designateNewRoot: boolean = true) {
-		this.removeNodes([id], designateNewRoot);
+	addEdge(sourceId: string, targetId: string) {
+		if (sourceId === targetId) {
+			// A loop is not allowed
+			return null;
+		}
+		const newEdgeId = `${sourceId} -> ${targetId}`;
+		if (this.reactFlowInstance.getEdge(newEdgeId)) {
+			// An edge from source to target already exists
+			return null;
+		}
+		const targetAdjacency = this.adjacencyMap.get(targetId)!;
+		if (targetAdjacency.parent) {
+			// The target node already has a parent
+			// TODO: If source and target are in the same connected component, reassign parent
+			return null;
+		}
+		// Detect cycle by traversing up the tree from source
+		const sourceAdjacency = this.adjacencyMap.get(sourceId)!;
+		let parentId = sourceAdjacency.parent;
+		while (parentId) {
+			if (parentId === targetId) {
+				// Target is reached, the new edge creates a cycle
+				return null;
+			}
+			parentId = this.adjacencyMap.get(parentId)!.parent;
+		}
+		// Add a directed edge from source to target
+		// Update adjacencies first
+		sourceAdjacency.children.add(targetId);
+		targetAdjacency.parent = sourceId;
+
+		const newEdge: ReactFlowEdge = {
+			id: newEdgeId,
+			source: sourceId,
+			target: targetId,
+			type: 'straight',
+			markerEnd: {
+				type: 'arrowclosed',
+			},
+		};
+		this.reactFlowInstance.addEdges([newEdge]);
+
+		// Check if target is the root node
+		const targetNode = this.reactFlowInstance.getNode(targetId)!;
+		if (targetNode.data.isRoot) {
+			// Update root to be the root of the tree to which source belongs
+			let newRootId: Optional<string> = sourceId;
+			parentId = sourceId;
+			while ((parentId = this.adjacencyMap.get(parentId)!.parent)) {
+				newRootId = parentId;
+			}
+			this.reactFlowInstance.updateNodeData(targetId, { isRoot: false });
+			this.reactFlowInstance.updateNodeData(newRootId, { isRoot: true });
+		}
+
+		return newEdge;
+	}
+
+	beginEditNode(id: string) {
+		this.reactFlowInstance.updateNode(id, {
+			draggable: false,
+			connectable: false,
+		});
+	}
+
+	endEditNode(id: string, newName?: string) {
+		const confirm =
+			typeof newName === 'string' && this.validateTagName(newName);
+		this.reactFlowInstance.updateNode(id, (node) => {
+			const update: Partial<TreeTagReactFlowNode> = {
+				draggable: true,
+				connectable: true,
+			};
+			if (confirm) {
+				update.data = { ...node.data, label: newName };
+			}
+			return update;
+		});
+		return confirm;
+	}
+
+	removeNode(id: string, designateNewGlobalRoot: boolean = true) {
+		this.removeNodes([id], designateNewGlobalRoot);
 	}
 
 	removeNodes(ids: string[], designateNewGlobalRoot: boolean = true) {

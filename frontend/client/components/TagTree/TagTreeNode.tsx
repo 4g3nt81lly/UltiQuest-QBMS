@@ -1,4 +1,4 @@
-import { Handle, Position, useReactFlow, type NodeProps } from '@xyflow/react';
+import { Handle, Position, type NodeProps } from '@xyflow/react';
 import {
 	memo,
 	useRef,
@@ -8,36 +8,37 @@ import {
 	type MouseEventHandler,
 } from 'react';
 import type { TreeTagReactFlowNode } from './TagTreeEditor';
+import { useTagTreeController } from './TagTreeUtility';
 
 export default memo(function TagTreeNode(props: NodeProps<TreeTagReactFlowNode>) {
 	const { id, data, selected, isConnectable } = props;
 
-	const reactFlow = useReactFlow<TreeTagReactFlowNode>();
+	const { controller: tagTreeController } = useTagTreeController();
 
 	const [isEditing, setIsEditing] = useState(false);
 
-	const editedLabelRef = useRef<string>(data.label);
+	const newTagNameRef = useRef<string>(data.label);
 
 	function beginEdit() {
-		editedLabelRef.current = data.label;
+		newTagNameRef.current = data.label;
 		setIsEditing(true);
-		reactFlow.updateNode(id, { draggable: false });
+		tagTreeController.beginEditNode(id);
 	}
 
 	function confirmEdit() {
-		if (editedLabelRef.current) {
-			reactFlow.updateNodeData(id, { label: editedLabelRef.current });
-			setIsEditing(false);
-			reactFlow.updateNode(id, { draggable: true });
-		} else {
-			discardEdit();
+		const newTagName = newTagNameRef.current;
+		const confirmed = tagTreeController.endEditNode(id, newTagName);
+		if (!confirmed) {
+			// Discard edit and reset
+			newTagNameRef.current = data.label;
 		}
+		setIsEditing(false);
 	}
 
 	function discardEdit() {
-		editedLabelRef.current = data.label;
+		newTagNameRef.current = data.label;
 		setIsEditing(false);
-		reactFlow.updateNode(id, { draggable: true });
+		tagTreeController.endEditNode(id);
 	}
 
 	const handleDoubleClick: MouseEventHandler<HTMLDivElement> = (event) => {
@@ -46,7 +47,7 @@ export default memo(function TagTreeNode(props: NodeProps<TreeTagReactFlowNode>)
 	};
 
 	const handleChange: ChangeEventHandler<HTMLInputElement> = (event) => {
-		editedLabelRef.current = event.target.value;
+		newTagNameRef.current = event.target.value;
 	};
 
 	const handleKeyDown: KeyboardEventHandler<HTMLInputElement> = (event) => {
@@ -69,7 +70,7 @@ export default memo(function TagTreeNode(props: NodeProps<TreeTagReactFlowNode>)
 					<input
 						type="text"
 						autoFocus
-						defaultValue={editedLabelRef.current}
+						defaultValue={newTagNameRef.current}
 						onChange={handleChange}
 						onKeyDown={handleKeyDown}
 						onBlur={() => confirmEdit()}

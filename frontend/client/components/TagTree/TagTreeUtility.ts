@@ -1,4 +1,8 @@
 import type { Size } from '@shared/types/layout';
+import { useContext } from 'react';
+import { TagTreeControllerContext } from './TagTreeControllerContext';
+
+export const useTagTreeController = () => useContext(TagTreeControllerContext)!;
 
 const GLYPH_WIDTH = 20,
 	GLYPH_HEIGHT = 22;

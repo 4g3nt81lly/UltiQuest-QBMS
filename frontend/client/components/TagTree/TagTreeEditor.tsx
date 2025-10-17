@@ -7,6 +7,7 @@ import {
 	useEdgesState,
 	useNodesState,
 	useReactFlow,
+	type OnConnect,
 	type OnEdgesChange,
 	type OnNodesChange,
 	type Edge as ReactFlowEdge,
@@ -16,6 +17,7 @@ import '@xyflow/react/dist/style.css';
 import { useRef, type MouseEventHandler } from 'react';
 import ClientComponent from '../ClientComponent';
 import TagTreeController from './TagTreeController';
+import { TagTreeControllerContext } from './TagTreeControllerContext';
 import TagTreeNode from './TagTreeNode';
 
 // TODO: Add error boundary for TagTreeEditor
@@ -87,31 +89,38 @@ export default function TagTreeEditor(props: TreeTagsViewProps) {
 		tagTreeControllerRef.current.addNode(canvasPosition);
 	};
 
+	const handleConnect: OnConnect = (connection) => {
+		tagTreeControllerRef.current.addEdge(connection.source, connection.target);
+	};
+
 	return (
 		<ClientComponent>
-			<ReactFlow
-				key="treeTagsGraphView"
-				nodeTypes={{ tagTreeNode: TagTreeNode }}
-				nodes={treeTagNodes}
-				edges={treeTagEdges}
-				onNodesChange={handleNodesChange}
-				onEdgesChange={handleEdgesChange}
-				onSelectionChange={({ nodes: selectedNodes, edges: selectedEdges }) => {
-					selectedNodesRef.current = selectedNodes;
-					selectedEdgesRef.current = selectedEdges;
-				}}
-				onDoubleClick={handleDoubleClickCanvas}
-				zoomOnDoubleClick={false}
-				multiSelectionKeyCode={['Meta', 'Shift']}
-				fitView
-				panOnDrag={false}
-				panOnScroll
-				minZoom={0.2}
-				className="flex size-full"
-			>
-				<ReactFlowBackground />
-				<ReactFlowControls />
-			</ReactFlow>
+			<TagTreeControllerContext.Provider value={{ controller: tagTreeControllerRef.current }}>
+				<ReactFlow
+					key="treeTagsGraphView"
+					nodeTypes={{ tagTreeNode: TagTreeNode }}
+					nodes={treeTagNodes}
+					edges={treeTagEdges}
+					onNodesChange={handleNodesChange}
+					onEdgesChange={handleEdgesChange}
+					onSelectionChange={({ nodes: selectedNodes, edges: selectedEdges }) => {
+						selectedNodesRef.current = selectedNodes;
+						selectedEdgesRef.current = selectedEdges;
+					}}
+					onDoubleClick={handleDoubleClickCanvas}
+					onConnect={handleConnect}
+					zoomOnDoubleClick={false}
+					multiSelectionKeyCode={['Meta', 'Shift']}
+					fitView
+					panOnDrag={false}
+					panOnScroll
+					minZoom={0.2}
+					className="flex size-full"
+				>
+					<ReactFlowBackground />
+					<ReactFlowControls />
+				</ReactFlow>
+			</TagTreeControllerContext.Provider>
 		</ClientComponent>
 	);
 }
