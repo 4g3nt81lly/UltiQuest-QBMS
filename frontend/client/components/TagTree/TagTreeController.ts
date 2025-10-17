@@ -183,57 +183,43 @@ export default class TagTreeController {
 		this.removeNodes([id], designateNewRoot);
 	}
 
-	removeNodes(ids: string[], designateNewRoot: boolean = true) {
+	removeNodes(ids: string[], designateNewGlobalRoot: boolean = true) {
 		if (ids.length === 0) return;
 
-		if (designateNewRoot) {
-			// First pass: check if the root node is being removed and
-			//		construct non-root node ids for later checks
-			const nonRootNodeIds = new Set<string>();
+		let shouldFindNewGlobalRoot = false;
+		// Candidate nodes reachable from the global root
+		const bfsCandidatesQueue = new Array<string>(ids.length);
+		let bfsQueueBack = 0;
+		buildCandidateList: if (designateNewGlobalRoot) {
+			// First pass: check if the (global) root node is being removed
 			let rootNodeId: Optional<string>;
-			const bfsNodeIdQueue = new Array<string>(ids.length);
-			let bfsQueueBack = 0;
 			for (const id of ids) {
 				const targetNode = this.reactFlowInstance.getNode(id)!;
-				if (targetNode.data.isRoot) {
-					// Root node marked for removal, add its children to BFS worklist
-					rootNodeId = id;
-					const childIds = this.adjacencyMap.get(id)!.children;
-					copyArray(childIds, bfsNodeIdQueue);
-					bfsQueueBack += childIds.size;
-				} else {
-					nonRootNodeIds.add(id);
-				}
+				if (!targetNode.data.isRoot) continue;
+				// Root node marked for removal, add its children to BFS worklist
+				rootNodeId = id;
+				const childIds = this.adjacencyMap.get(id)!.children;
+				copyArray(childIds, bfsCandidatesQueue);
+				bfsQueueBack += childIds.size;
 			}
+			if (!rootNodeId) {
+				break buildCandidateList;
+			}
+			shouldFindNewGlobalRoot = true;
+			// Build candidate ID list in BFS order
 			let bfsQueueFront = 0;
-			// If the first element in BFS worklist is truthy, perform BFS to find new root
-			designateNewRoot: if (rootNodeId) {
-				while (bfsQueueFront < bfsQueueBack) {
-					// Dequeue from BFS queue
-					const nodeId = bfsNodeIdQueue[bfsQueueFront++];
-					const { children } = this.adjacencyMap.get(nodeId)!;
-					if (!nonRootNodeIds.has(nodeId)) {
-						// A new root is found, promote to root before actual removal
-						this.reactFlowInstance.updateNodeData(nodeId, { isRoot: true });
-						break designateNewRoot;
-					}
-					// Enqueue all children IDs
-					copyArray(children, bfsNodeIdQueue, bfsQueueBack);
-					bfsQueueBack += children.size;
-				}
-				// No candidate node found in the connected component, try other nodes
-				for (const nodeId of this.adjacencyMap.keys()) {
-					if (nodeId !== rootNodeId && !nonRootNodeIds.has(nodeId)) {
-						this.reactFlowInstance.updateNodeData(nodeId, { isRoot: true });
-						break designateNewRoot;
-					}
-				}
-				// No node exists in the graph, giving up...
+			while (bfsQueueFront < bfsQueueBack) {
+				// Dequeue from BFS queue
+				const nodeId = bfsCandidatesQueue[bfsQueueFront++];
+				const { children } = this.adjacencyMap.get(nodeId)!;
+				// Enqueue all children IDs
+				copyArray(children, bfsCandidatesQueue, bfsQueueBack);
+				bfsQueueBack += children.size;
 			}
 		}
 
+		// Update adjacency map
 		for (const id of ids) {
-			// Update adjacency map
 			const adjacency = this.adjacencyMap.get(id);
 			if (!adjacency) continue;
 
@@ -250,6 +236,31 @@ export default class TagTreeController {
 			// Remove the node's adjacency
 			this.adjacencyMap.delete(id);
 		}
+
+		if (!designateNewGlobalRoot || !shouldFindNewGlobalRoot) return;
+
+		let newGlobalRootId: Optional<string>;
+		findNewRoot: {
+			// Find new global root in BFS candidate list first
+			for (let index = 0; index < bfsQueueBack; index++) {
+				const nodeId = bfsCandidatesQueue[index];
+				const adjacency = this.adjacencyMap.get(nodeId);
+				// Skip if the node was removed or has a parent
+				if (!adjacency || adjacency.parent) continue;
+				newGlobalRootId = nodeId;
+				break findNewRoot;
+			}
+			// All nodes in the tree to which the old global root belonged were removed
+			// Trying other nodes without parent
+			for (const nodeId of this.adjacencyMap.keys()) {
+				if (this.adjacencyMap.get(nodeId)!.parent) continue;
+				newGlobalRootId = nodeId;
+				break findNewRoot;
+			}
+			// Empty graph, giving up...
+		}
+		if (!newGlobalRootId) return;
+		this.reactFlowInstance.updateNodeData(newGlobalRootId, { isRoot: true });
 	}
 
 	removeEdge(id: string) {
