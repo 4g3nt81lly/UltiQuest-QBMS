@@ -13,10 +13,10 @@ import {
 	type Node as ReactFlowNode,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { useRef } from 'react';
+import { useRef, type MouseEventHandler } from 'react';
 import ClientComponent from '../ClientComponent';
 import TagTreeController from './TagTreeController';
-import './tag-tree-editor.css';
+import TagTreeNode from './TagTreeNode';
 
 // TODO: Add error boundary for TagTreeEditor
 
@@ -81,10 +81,17 @@ export default function TagTreeEditor(props: TreeTagsViewProps) {
 		updateReactFlowEdges(changes);
 	};
 
+	const handleDoubleClickCanvas: MouseEventHandler<HTMLDivElement> = (event) => {
+		const canvasPosition = reactFlow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+		// Add a new node at the canvas position
+		tagTreeControllerRef.current.addNode(canvasPosition);
+	};
+
 	return (
 		<ClientComponent>
 			<ReactFlow
 				key="treeTagsGraphView"
+				nodeTypes={{ tagTreeNode: TagTreeNode }}
 				nodes={treeTagNodes}
 				edges={treeTagEdges}
 				onNodesChange={handleNodesChange}
@@ -93,8 +100,11 @@ export default function TagTreeEditor(props: TreeTagsViewProps) {
 					selectedNodesRef.current = selectedNodes;
 					selectedEdgesRef.current = selectedEdges;
 				}}
+				onDoubleClick={handleDoubleClickCanvas}
+				zoomOnDoubleClick={false}
 				multiSelectionKeyCode={['Meta', 'Shift']}
 				fitView
+				panOnDrag={false}
 				panOnScroll
 				minZoom={0.2}
 				className="flex size-full"

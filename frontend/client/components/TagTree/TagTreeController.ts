@@ -1,13 +1,12 @@
-import type { Frame, Size } from '@shared/types/layout';
+import type { Frame, Position, Size } from '@shared/types/layout';
 import type { ICourseTagTreeNode } from '@shared/types/model/TreeTag';
 import type { Optional } from '@shared/types/utility';
 import { copyArray } from '@shared/utils/array';
 import type { Edge as ReactFlowEdge, ReactFlowInstance } from '@xyflow/react';
 import { layoutFromMap } from 'entitree-flex';
+import { v4 as uuid } from 'uuid';
 import type { TreeTagReactFlowNode } from './TagTreeEditor';
 import { getTextBoxSize } from './TagTreeUtility';
-
-export const tagTreeNodeClassName = 'tag-tree-node';
 
 export type ReactFlow = ReactFlowInstance<TreeTagReactFlowNode, ReactFlowEdge>;
 
@@ -61,19 +60,15 @@ export default class TagTreeController {
 			const sourceId = layoutNode.tagNode.node.id;
 			const node: TreeTagReactFlowNode = {
 				id: sourceId,
+				type: 'tagTreeNode',
 				position: { x: layoutNode.x, y: layoutNode.y },
-				width: layoutNode.width, // Use layout width for consistency
-				// height: layoutNode.height,
+				origin: [0.5, 0.5],
 				data: {
 					label: layoutNode.tagNode.node.name,
 					tagNode: layoutNode.tagNode,
 					isRoot: !!layoutNode.isRoot,
 				},
-				className: tagTreeNodeClassName,
 			};
-			if (layoutNode.isRoot) {
-				node.style = { backgroundColor: 'lightgray' };
-			}
 			nodes.set(sourceId, node);
 			for (const childId of layoutNode.children ?? []) {
 				const targetTag: ICourseTagTreeNode = layout.map[childId].tagNode;
@@ -161,6 +156,29 @@ export default class TagTreeController {
 		return this.reactFlowInstance.getNode(id);
 	}
 
+	addNode(position: Position, label: string = 'New Tag') {
+		let newNodeId: string;
+		do {
+			newNodeId = uuid();
+		} while (this.reactFlowInstance.getNode(newNodeId));
+
+		this.adjacencyMap.set(newNodeId, { children: new Set() });
+		// If no nodes exist, then the new node must be set as root
+		const newNodeIsRoot = this.reactFlowInstance.getNodes().length === 0;
+		const newNode: TreeTagReactFlowNode = {
+			id: newNodeId,
+			type: 'tagTreeNode',
+			position: position,
+			origin: [0.5, 0.5],
+			data: {
+				label,
+				isRoot: newNodeIsRoot,
+			},
+		};
+		this.reactFlowInstance.addNodes([newNode]);
+		return newNode;
+	}
+
 	removeNode(id: string, designateNewRoot: boolean = true) {
 		this.removeNodes([id], designateNewRoot);
 	}
@@ -187,10 +205,6 @@ export default class TagTreeController {
 					nonRootNodeIds.add(id);
 				}
 			}
-			const rootNodeUpdate = (node: TreeTagReactFlowNode) => ({
-				data: { ...node.data, isRoot: true },
-				style: { backgroundColor: 'lightgray' },
-			});
 			let bfsQueueFront = 0;
 			// If the first element in BFS worklist is truthy, perform BFS to find new root
 			designateNewRoot: if (rootNodeId) {
@@ -200,7 +214,7 @@ export default class TagTreeController {
 					const { children } = this.adjacencyMap.get(nodeId)!;
 					if (!nonRootNodeIds.has(nodeId)) {
 						// A new root is found, promote to root before actual removal
-						this.reactFlowInstance.updateNode(nodeId, rootNodeUpdate);
+						this.reactFlowInstance.updateNodeData(nodeId, { isRoot: true });
 						break designateNewRoot;
 					}
 					// Enqueue all children IDs
@@ -210,7 +224,7 @@ export default class TagTreeController {
 				// No candidate node found in the connected component, try other nodes
 				for (const nodeId of this.adjacencyMap.keys()) {
 					if (nodeId !== rootNodeId && !nonRootNodeIds.has(nodeId)) {
-						this.reactFlowInstance.updateNode(nodeId, rootNodeUpdate);
+						this.reactFlowInstance.updateNodeData(nodeId, { isRoot: true });
 						break designateNewRoot;
 					}
 				}
