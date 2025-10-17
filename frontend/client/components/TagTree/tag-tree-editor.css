@@ -1,0 +1,11 @@
+@reference 'tailwindcss';
+
+.react-flow__node.tag-tree-node {
+	padding: 0.3rem 0.5rem;
+	border-radius: 0.5rem;
+}
+
+.react-flow__node.tag-tree-node.selected {
+	-webkit-box-shadow: inset 0px 0px 0px 1.5px black;
+	box-shadow: inset 0px 0px 0px 1.5px black;
+}

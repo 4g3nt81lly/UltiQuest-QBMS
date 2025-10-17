@@ -1,8 +1,8 @@
 import MarkdownView from '@client/components/MarkdownView';
-import TreeTagsGraphView, {
-	getFlatTagTree,
+import TagTreeEditor, {
 	REACT_FLOW_ANIMATION_DURATION,
-} from '@client/components/TreeTagsGraphView';
+	type TreeTagReactFlowNode,
+} from '@client/components/TagTree/TagTreeEditor';
 import { editCourseDetails } from '@client/stores/course/summary/course-summary.slice';
 import type { CourseSummaryPageDispatch } from '@client/stores/course/summary/store';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
@@ -10,7 +10,6 @@ import MenuBookIcon from '@mui/icons-material/MenuBook';
 import StyleIcon from '@mui/icons-material/Style';
 import { Accordion, AccordionDetails, AccordionSummary, Button, Chip, Typography } from '@mui/joy';
 import type { ICourse } from '@shared/types/model/Course';
-import type { ICourseTagTreeNode } from '@shared/types/model/TreeTag';
 import type { Nullable } from '@shared/types/utility';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import { useRef, useState, type SyntheticEvent } from 'react';
@@ -127,28 +126,24 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 			<ReactFlowProvider>
 				<div className="flex gap-3">
 					<AccountTreeIcon fontSize="small" className="text-gray-400" />
-					<TreeTagsSummaryAccordion tagTree={course.tagTree} />
+					<TreeTagsSummaryAccordion />
 				</div>
 				<div className="inset-shadow-light flex h-[55vh] w-full rounded-md">
-					<TreeTagsGraphView tagTree={course.tagTree} />
+					<TagTreeEditor tagTree={course.tagTree} />
 				</div>
 			</ReactFlowProvider>
 		</div>
 	);
 }
 
-type TreeTagsAccordionProps = {
-	tagTree?: ICourseTagTreeNode;
-};
+type TreeTagsAccordionProps = {};
 
 function TreeTagsSummaryAccordion(props: TreeTagsAccordionProps) {
-	const { tagTree } = props;
-
 	const [isExpanded, setExpanded] = useState(false);
 	const [selectedTreeTagNodeId, setSelectedTreeTagNodeId] = useState<Nullable<string>>(null);
-	const reactFlow = useReactFlow();
+	const reactFlow = useReactFlow<TreeTagReactFlowNode>();
 
-	const flatTreeTagNodes = tagTree ? getFlatTagTree(tagTree) : [];
+	const reactFlowNodes = reactFlow.getNodes();
 
 	const zoomTo = (reactFlowNodeId: string) => {
 		const reactFlowNode = reactFlow.getNode(reactFlowNodeId);
@@ -181,17 +176,21 @@ function TreeTagsSummaryAccordion(props: TreeTagsAccordionProps) {
 
 	const summaryText = (
 		<Typography level="body-md" fontWeight="md">
-			{flatTreeTagNodes.length} Tags
+			{reactFlowNodes.length} Tags
 		</Typography>
 	);
 
-	return flatTreeTagNodes.length > 0 ? (
+	return reactFlowNodes.length > 0 ? (
 		<Accordion expanded={isExpanded} onChange={handleExpand} className="w-full shrink">
 			<AccordionSummary>{summaryText}</AccordionSummary>
 			<AccordionDetails className="transition-all duration-500">
 				<div className="my-3 flex flex-wrap gap-2">
-					{flatTreeTagNodes.map((treeTagNode) => {
-						const reactFlowNodeId = treeTagNode.node.id;
+					{reactFlowNodes.flatMap((reactFlowNode) => {
+						if (!reactFlowNode.data.tagNode) {
+							// Exclude new nodes that have not been committed
+							return;
+						}
+						const reactFlowNodeId = reactFlowNode.id;
 						return (
 							<Chip
 								key={reactFlowNodeId}
@@ -199,7 +198,7 @@ function TreeTagsSummaryAccordion(props: TreeTagsAccordionProps) {
 								color={selectedTreeTagNodeId === reactFlowNodeId ? 'primary' : 'neutral'}
 								onClick={() => toggleSelectedTreeTag(reactFlowNodeId)}
 							>
-								{treeTagNode.node.name}
+								{reactFlowNode.data.label}
 							</Chip>
 						);
 					})}

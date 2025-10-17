@@ -1,7 +1,7 @@
-import TreeTagsGraphView, {
+import TagTreeEditor, {
 	getTreeTagComponents,
 	getTreeTagInfo,
-} from '@client/components/TreeTagsGraphView';
+} from '@client/components/TagTree/TagTreeEditor';
 import { Button, Chip, Typography } from '@mui/joy';
 import type { IQuestion, IQuestionTreeTag } from '@shared/types/model/Question';
 import type { Nullable } from '@shared/types/utility';
@@ -38,7 +38,7 @@ export default function TreeTagEditor({ question }: TreeTagEditorProps) {
 	return (
 		<div className="flex h-[65vh] w-full gap-3">
 			<div className="inset-shadow-light flex w-full rounded-md">
-				<TreeTagsGraphView treeTagComponents={treeTagComponents} />
+				<TagTreeEditor treeTagComponents={treeTagComponents} />
 			</div>
 			<div className="flex max-w-1/4 flex-col justify-between overflow-y-scroll">
 				<Typography level="body-md" fontWeight="md" className="sticky top-0 z-100 bg-white pb-2">
