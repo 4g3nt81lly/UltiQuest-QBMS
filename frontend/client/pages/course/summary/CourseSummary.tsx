@@ -1,6 +1,7 @@
 import MarkdownView from '@client/components/MarkdownView';
 import TagTreeEditor, {
 	REACT_FLOW_ANIMATION_DURATION,
+	type TagTreeEditorProps,
 	type TreeTagReactFlowNode,
 } from '@client/components/TagTree/TagTreeEditor';
 import { editCourseDetails } from '@client/stores/course/summary/course-summary.slice';
@@ -10,8 +11,11 @@ import MenuBookIcon from '@mui/icons-material/MenuBook';
 import StyleIcon from '@mui/icons-material/Style';
 import { Accordion, AccordionDetails, AccordionSummary, Button, Chip, Typography } from '@mui/joy';
 import type { ICourse } from '@shared/types/model/Course';
-import type { Nullable } from '@shared/types/utility';
+import type { ITreeTagNode, TagTreeEditPayload } from '@shared/types/model/TreeTag';
+import type { Nullable, Optional } from '@shared/types/utility';
+import apiController from '@shared/utils/APIController';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
+import { StatusCodes } from 'http-status-codes';
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { useDispatch } from 'react-redux';
 
@@ -53,6 +57,29 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 		} catch {
 			// TODO: Set error message
 		}
+	};
+
+	const saveTagTree: TagTreeEditorProps['saveTagTree'] = async (payload, updateUserNodeIds) => {
+		let newTagTreeNodes = {};
+		let error: Optional<string>;
+		try {
+			newTagTreeNodes = await apiController.default.put<
+				Record<string, ITreeTagNode>,
+				{ tagTree: Nullable<TagTreeEditPayload> }
+			>(
+				`/course/${course.id}`,
+				{
+					tagTree: payload,
+				},
+				{
+					expectedStatusCodes: [StatusCodes.OK],
+				}
+			);
+		} catch (err: any) {
+			// TODO: Proper error handling
+			error = (err as Error).message;
+		}
+		updateUserNodeIds(newTagTreeNodes, error);
 	};
 
 	return (
@@ -129,7 +156,7 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 					<TreeTagsSummaryAccordion />
 				</div>
 				<div className="inset-shadow-light flex h-[55vh] w-full rounded-md">
-					<TagTreeEditor tagTree={course.tagTree} />
+					<TagTreeEditor tagTree={course.tagTree} saveTagTree={saveTagTree} />
 				</div>
 			</ReactFlowProvider>
 		</div>

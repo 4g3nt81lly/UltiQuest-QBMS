@@ -1,6 +1,11 @@
 import type { Frame, Position, Size } from '@shared/types/layout';
-import type { ICourseTagTreeNode } from '@shared/types/model/TreeTag';
-import type { Optional } from '@shared/types/utility';
+import type {
+	EditTreeTagNodePayload,
+	ICourseTagTreeNode,
+	ITreeTagNode,
+	TagTreeEditPayload,
+} from '@shared/types/model/TreeTag';
+import type { Nullable, Optional } from '@shared/types/utility';
 import { copyArray } from '@shared/utils/array';
 import type { Edge as ReactFlowEdge, ReactFlowInstance } from '@xyflow/react';
 import { layoutFromMap } from 'entitree-flex';
@@ -28,7 +33,7 @@ type TreeTagLayout = ReturnType<typeof layoutFromMap<TreeTagFlatNode>>;
 type TreeTagFlatNode = {
 	id: string;
 	children?: string[];
-	tagNode: ICourseTagTreeNode;
+	tagNode: ITreeTagNode;
 } & Size;
 
 export default class TagTreeController {
@@ -36,6 +41,7 @@ export default class TagTreeController {
 	reactFlowInstance: ReactFlow;
 	initialGraph: ReactFlowGraph;
 	adjacencyMap: ReactFlowGraphAdjacencyMap;
+	rootNodeId: Nullable<string>;
 
 	constructor(reactFlow: ReactFlow, tagTree?: ICourseTagTreeNode) {
 		this.tagTree = tagTree;
@@ -44,6 +50,7 @@ export default class TagTreeController {
 			? TagTreeController.getReactFlowGraph(tagTree)
 			: { nodes: new Map(), edges: [] };
 		this.adjacencyMap = TagTreeController.getAdjacencyMap(this.initialGraph);
+		this.rootNodeId = tagTree?.node.id ?? null;
 	}
 
 	static getReactFlowGraph(tagTree: ICourseTagTreeNode) {
@@ -57,22 +64,22 @@ export default class TagTreeController {
 		const nodes = new Map<string, TreeTagReactFlowNode>();
 		const edges: ReactFlowEdge[] = [];
 		for (const layoutNode of layout.nodes) {
-			const sourceId = layoutNode.tagNode.node.id;
+			const sourceId = layoutNode.tagNode.id;
 			const node: TreeTagReactFlowNode = {
 				id: sourceId,
 				type: 'tagTreeNode',
 				position: { x: layoutNode.x, y: layoutNode.y },
 				origin: [0.5, 0.5],
 				data: {
-					label: layoutNode.tagNode.node.name,
+					label: layoutNode.tagNode.name,
 					tagNode: layoutNode.tagNode,
 					isRoot: !!layoutNode.isRoot,
 				},
 			};
 			nodes.set(sourceId, node);
 			for (const childId of layoutNode.children ?? []) {
-				const targetTag: ICourseTagTreeNode = layout.map[childId].tagNode;
-				const targetId = targetTag.node.id;
+				const targetTag: ITreeTagNode = layout.map[childId].tagNode;
+				const targetId = targetTag.id;
 				edges.push({
 					id: `${sourceId} -> ${targetId}`,
 					source: sourceId,
@@ -125,21 +132,21 @@ export default class TagTreeController {
 		}
 		const tagTreeNodeList = [tagTree];
 		while (tagTreeNodeList.length > 0) {
-			const tagTreeNode = tagTreeNodeList.pop()!;
-			const id = tagTreeNode.node.id;
+			const { node: tagNode, children } = tagTreeNodeList.pop()!;
+			const id = tagNode.id;
 
-			const textBoxSize = getTextBoxSize(tagTreeNode.node.name);
-			if (tagTreeNode.children.length === 0) {
-				flattened[id] = { id, tagNode: tagTreeNode, ...textBoxSize };
+			const textBoxSize = getTextBoxSize(tagNode.name);
+			if (children.length === 0) {
+				flattened[id] = { id, tagNode, ...textBoxSize };
 				continue;
 			}
 			flattened[id] = {
 				id,
-				tagNode: tagTreeNode,
-				children: tagTreeNode.children.map((child) => child.node.id),
+				tagNode,
+				children: children.map((child) => child.node.id),
 				...textBoxSize,
 			};
-			tagTreeNodeList.push(...tagTreeNode.children);
+			tagTreeNodeList.push(...children);
 		}
 		return flattened;
 	}
@@ -158,6 +165,40 @@ export default class TagTreeController {
 			names.add(node.data.label);
 		}
 		return names;
+	}
+
+	getTagTreeEditPayload() {
+		if (!this.rootNodeId) {
+			return null;
+		}
+		const sentinel: TagTreeEditPayload = {
+			name: '',
+			children: [],
+		};
+		const reactFlowNodeIdList = [this.rootNodeId];
+		const payloadNodeList: TagTreeEditPayload[] = [sentinel];
+		while (reactFlowNodeIdList.length > 0) {
+			const reactFlowNodeId = reactFlowNodeIdList.pop()!;
+			const parentPayloadNode = payloadNodeList.pop()!;
+
+			const reactFlowNode = this.reactFlowInstance.getNode(reactFlowNodeId)!;
+			const payloadNode: TagTreeEditPayload = {
+				name: reactFlowNode.data.label,
+				children: [],
+			};
+			if (reactFlowNode.data.tagNode) {
+				(<EditTreeTagNodePayload>payloadNode).id = reactFlowNodeId;
+			}
+			parentPayloadNode.children.push(payloadNode);
+
+			const childReactFlowNodeIds =
+				this.adjacencyMap.get(reactFlowNodeId)!.children;
+			for (const childReactFlowNodeId of childReactFlowNodeIds) {
+				reactFlowNodeIdList.push(childReactFlowNodeId);
+				payloadNodeList.push(payloadNode);
+			}
+		}
+		return sentinel.children[0];
 	}
 
 	getReactFlowNode(id: string) {
@@ -189,6 +230,9 @@ export default class TagTreeController {
 
 		// If no nodes exist, then the new node must be set as root
 		const newNodeIsRoot = this.reactFlowInstance.getNodes().length === 0;
+		if (newNodeIsRoot) {
+			this.rootNodeId = newNodeId;
+		}
 		const newNode: TreeTagReactFlowNode = {
 			id: newNodeId,
 			type: 'tagTreeNode',
@@ -254,6 +298,7 @@ export default class TagTreeController {
 			while ((parentId = this.adjacencyMap.get(parentId)!.parent)) {
 				newRootId = parentId;
 			}
+			this.rootNodeId = newRootId;
 			this.reactFlowInstance.updateNodeData(targetId, { isRoot: false });
 			this.reactFlowInstance.updateNodeData(newRootId, { isRoot: true });
 		}
@@ -344,7 +389,7 @@ export default class TagTreeController {
 
 		if (!designateNewGlobalRoot || !shouldFindNewGlobalRoot) return;
 
-		let newGlobalRootId: Optional<string>;
+		let newGlobalRootId: Nullable<string> = null;
 		findNewRoot: {
 			// Find new global root in BFS candidate list first
 			for (let index = 0; index < bfsQueueBack; index++) {
@@ -364,8 +409,10 @@ export default class TagTreeController {
 			}
 			// Empty graph, giving up...
 		}
-		if (!newGlobalRootId) return;
-		this.reactFlowInstance.updateNodeData(newGlobalRootId, { isRoot: true });
+		this.rootNodeId = newGlobalRootId;
+		if (newGlobalRootId) {
+			this.reactFlowInstance.updateNodeData(newGlobalRootId, { isRoot: true });
+		}
 	}
 
 	removeEdge(id: string) {
@@ -389,6 +436,20 @@ export default class TagTreeController {
 			if (!targetAdjacency) continue;
 			// Remove source node as source's parent, if applicable
 			delete targetAdjacency.parent;
+		}
+	}
+
+	updateUserNodeIds(newTreeTagNodes: Record<string, ITreeTagNode>) {
+		const nodes = this.reactFlowInstance.getNodes();
+		for (const node of nodes) {
+			const newTreeTagNode = newTreeTagNodes[node.data.label];
+			if (!node.data.tagNode && newTreeTagNode) {
+				node.data.tagNode = newTreeTagNode;
+				console.log(
+					'set new node data:',
+					this.reactFlowInstance.getNode(node.id)?.data.tagNode
+				);
+			}
 		}
 	}
 }

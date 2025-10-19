@@ -19,7 +19,7 @@ import type { Nullable } from '~/types/utility';
 import { isPresent } from '~/utils/validation';
 
 const handleEditCourse: RouterRequestHandler<
-	'OK',
+	Record<string, ITreeTagNode>,
 	{ courseId: string },
 	EditCoursePayload
 > = async (request, response) => {
@@ -47,10 +47,9 @@ const handleEditCourse: RouterRequestHandler<
 	}
 
 	let updatedCourse;
+	const newTreeTagNodes = new Map<NewTreeTagNodePayload['name'], ITreeTagNode>();
 	try {
 		updatedCourse = await mongoose.connection.transaction(async function (session) {
-			// A new name to new ID mapping
-			const newTreeTagIds: Record<NewTreeTagNodePayload['name'], Types.ObjectId> = {};
 			if (newTreeTags) {
 				// Create new tree tag nodes before updating course tag tree
 				await TreeTagNode.create(Array.from(newTreeTags.values()), {
@@ -58,7 +57,7 @@ const handleEditCourse: RouterRequestHandler<
 					session,
 				}).then((newTreeTags) => {
 					for (const newTreeTag of newTreeTags) {
-						newTreeTagIds[newTreeTag.name] = newTreeTag._id;
+						newTreeTagNodes.set(newTreeTag.name, newTreeTag.toData());
 					}
 				});
 			}
@@ -95,7 +94,7 @@ const handleEditCourse: RouterRequestHandler<
 				courseUpdates.$set.description = newDescription;
 			}
 			if (tagTree) {
-				courseUpdates.$set.tagTree = constructTagTree(tagTree, newTreeTagIds);
+				courseUpdates.$set.tagTree = constructTagTree(tagTree, newTreeTagNodes);
 			} else if (tagTree === null) {
 				courseUpdates.$unset = { tagTree: '' };
 			}
@@ -112,7 +111,7 @@ const handleEditCourse: RouterRequestHandler<
 	if (updatedCourse === null) {
 		throw new NotFoundError('No course was updated.');
 	}
-	return 'OK' as const;
+	return Object.fromEntries(newTreeTagNodes);
 };
 
 function isNewTreeTagNode(node: TagTreeEditPayload): node is NewTreeTagNodePayload {
@@ -182,7 +181,7 @@ function getFlatNewTagTreeMaps(
 
 function constructTagTree(
 	tagTree: TagTreeEditPayload,
-	newTreeTagIds: Record<NewTreeTagNodePayload['name'], Types.ObjectId>
+	newTreeTagNodes: Map<NewTreeTagNodePayload['name'], ITreeTagNode>
 ): ICourseTagTreeNodeSchema {
 	const sentinelNode: ICourseTagTreeNodeSchema = {
 		node: new Types.ObjectId(),
@@ -195,9 +194,9 @@ function constructTagTree(
 		const node = nodeList.pop()!;
 		const parentNode = parentNodeList.pop()!;
 		let newNode: ICourseTagTreeNodeSchema = {
-			node: isNewTreeTagNode(node)
-				? newTreeTagIds[node.name]
-				: new Types.ObjectId(node.id),
+			node: new Types.ObjectId(
+				isNewTreeTagNode(node) ? newTreeTagNodes.get(node.name)!.id : node.id
+			),
 			children: [],
 		};
 		parentNode.children.push(newNode);

@@ -1,9 +1,16 @@
 import type { ReactSetter } from '@client/types';
-import type { ICourseTagTreeNode } from '@shared/types/model/TreeTag';
+import { Button } from '@mui/joy';
+import type {
+	ICourseTagTreeNode,
+	ITreeTagNode,
+	TagTreeEditPayload,
+} from '@shared/types/model/TreeTag';
+import type { Nullable } from '@shared/types/utility';
 import {
 	ReactFlow,
 	Background as ReactFlowBackground,
 	Controls as ReactFlowControls,
+	Panel as ReactFlowPanel,
 	useEdgesState,
 	useNodesState,
 	useReactFlow,
@@ -14,7 +21,7 @@ import {
 	type Node as ReactFlowNode,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { useRef, type MouseEventHandler } from 'react';
+import { useRef, useState, type MouseEventHandler } from 'react';
 import ClientComponent from '../ClientComponent';
 import TagTreeController from './TagTreeController';
 import { TagTreeControllerContext } from './TagTreeControllerContext';
@@ -26,18 +33,22 @@ export const REACT_FLOW_ANIMATION_DURATION = 1000;
 
 export type TreeTagReactFlowNode = ReactFlowNode<{
 	label: string;
-	tagNode?: ICourseTagTreeNode;
+	tagNode?: ITreeTagNode;
 	isRoot: boolean;
 	[key: string]: any;
 }>;
 
-export type TreeTagsViewProps = {
+export type TagTreeEditorProps = {
 	tagTree?: ICourseTagTreeNode;
 	setTagTree?: ReactSetter<ICourseTagTreeNode>;
+	saveTagTree?: (
+		payload: Nullable<TagTreeEditPayload>,
+		updateUserNodeIds: (newTagTreeNodes: Record<string, ITreeTagNode>, error?: string) => void
+	) => void;
 };
 
-export default function TagTreeEditor(props: TreeTagsViewProps) {
-	const { tagTree } = props;
+export default function TagTreeEditor(props: TagTreeEditorProps) {
+	const { tagTree, saveTagTree } = props;
 
 	const reactFlow = useReactFlow<TreeTagReactFlowNode, ReactFlowEdge>();
 	const tagTreeControllerRef = useRef(new TagTreeController(reactFlow, tagTree));
@@ -51,6 +62,8 @@ export default function TagTreeEditor(props: TreeTagsViewProps) {
 
 	const selectedNodesRef = useRef<TreeTagReactFlowNode[]>([]);
 	const selectedEdgesRef = useRef<ReactFlowEdge[]>([]);
+
+	const [isSaving, setIsSaving] = useState(false);
 
 	const handleNodesChange: OnNodesChange<TreeTagReactFlowNode> = (changes) => {
 		const nodesForRemoval: string[] = [];
@@ -93,6 +106,20 @@ export default function TagTreeEditor(props: TreeTagsViewProps) {
 		tagTreeControllerRef.current.addEdge(connection.source, connection.target);
 	};
 
+	const handleSave: MouseEventHandler<HTMLButtonElement> = (event) => {
+		if (isSaving) return;
+		setIsSaving(true);
+		const tagTreePayload = tagTreeControllerRef.current.getTagTreeEditPayload();
+		saveTagTree?.(tagTreePayload, (newTreeTagNodes, error) => {
+			if (error) {
+				return alert(`An error occurred: ${error}`);
+			}
+			tagTreeControllerRef.current.updateUserNodeIds(newTreeTagNodes);
+			setIsSaving(false);
+			alert('Tag tree saved!');
+		});
+	};
+
 	return (
 		<ClientComponent>
 			<TagTreeControllerContext.Provider value={{ controller: tagTreeControllerRef.current }}>
@@ -117,6 +144,11 @@ export default function TagTreeEditor(props: TreeTagsViewProps) {
 					minZoom={0.2}
 					className="flex size-full"
 				>
+					<ReactFlowPanel position="top-left">
+						<Button disabled={isSaving} onClick={handleSave}>
+							{isSaving ? 'Saving...' : 'Save'}
+						</Button>
+					</ReactFlowPanel>
 					<ReactFlowBackground />
 					<ReactFlowControls />
 				</ReactFlow>
