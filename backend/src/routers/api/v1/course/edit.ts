@@ -43,7 +43,7 @@ const handleEditCourse: RouterRequestHandler<
 	// Validate edit payload
 	const { valid } = validate(request.body, editCourseSchema);
 	if (!valid) {
-		throw new InvalidRequestError('Invalid edit payload.');
+		throw new InvalidRequestError('Invalid course edit payload.');
 	}
 	const editPayload = request.body;
 

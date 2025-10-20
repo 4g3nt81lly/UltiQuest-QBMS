@@ -1,4 +1,5 @@
 import { authenticateRequest } from '~/middleware/auth';
+import { verifyQuestion } from '~/middleware/question';
 import type { IRouter } from '~/types/rest';
 import handleCreateQuestion from './create';
 import handleDeleteQuestion from './delete';
@@ -18,11 +19,13 @@ export default {
 		{
 			path: '/:questionId',
 			method: 'get',
+			middleware: [verifyQuestion],
 			handler: handleGetQuestion,
 		},
 		{
 			path: '/:questionId',
 			method: 'put',
+			middleware: [verifyQuestion],
 			handler: handleEditQuestion,
 		},
 		{

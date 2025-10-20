@@ -26,7 +26,14 @@ export interface IRouterEndpoint<
 > {
 	readonly path: string;
 	readonly method: HttpMethods;
-	readonly middleware?: RouterMiddleware<void, Params, RequestBody, RequestQuery>[];
+	readonly middleware?: RouterMiddleware<
+		void,
+		Params,
+		RequestBody,
+		RequestQuery,
+		any,
+		any
+	>[];
 	readonly handler: RouterRequestHandler<
 		ResponseType,
 		Params,
