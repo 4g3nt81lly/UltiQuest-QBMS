@@ -1,27 +1,56 @@
 import type { Nullable } from '~/types/utility';
 import type { ITreeTagMetadata } from '../tag/TreeTagMetadata';
+import type { ITreeTagNode } from '../tag/TreeTagNode';
 
-export type NewTreeTagNodePayload = {
-	name: string;
-	description?: string;
-	children: TagTreeEditPayload[];
-	metadata?: ITreeTagMetadata;
-};
-
-export type EditTreeTagNodePayload = {
+export type UpdatedTreeTagNode = {
 	id: string;
 	name?: string;
 	description?: string;
-	children: TagTreeEditPayload[];
 	metadata?: ITreeTagMetadata;
 };
 
-export type TagTreeEditPayload = NewTreeTagNodePayload | EditTreeTagNodePayload;
+export type NewTreeTagNodePayload = TagTreeInsertPayload['subtree'];
+
+export type TagTreeInsertPayload = {
+	action: 'insert';
+	parent?: ITreeTagNode['id'];
+	subtree: Omit<UpdatedTreeTagNode, 'id' | 'name'> & {
+		name: string;
+		children?: NewTreeTagNodePayload[];
+	};
+};
+
+export type TagTreeDeletePayload = {
+	action: 'delete';
+	tag: Pick<UpdatedTreeTagNode, 'id'>;
+	recursive: boolean;
+};
+
+export type UpdatedTagTreeNodePayload = TagTreeUpdatePayload['tag'];
+
+export type TagTreeUpdatePayload = {
+	action: 'update';
+	tag: UpdatedTreeTagNode;
+};
+
+export type UpdatedTagTreePayload = TagTreeReplacePayload['tree'];
+
+export type TagTreeReplacePayload = {
+	action: 'replace';
+	tree: UpdatedTreeTagNode & {
+		children: UpdatedTagTreePayload[];
+	};
+};
 
 export type EditCoursePayload = Partial<{
 	name: string;
 	description: string;
-	tagTree: Nullable<TagTreeEditPayload>;
+	tagTree: Nullable<
+		| TagTreeInsertPayload
+		| TagTreeDeletePayload
+		| TagTreeUpdatePayload
+		| TagTreeReplacePayload
+	>;
 }>;
 
 export default {
@@ -30,18 +59,7 @@ export default {
 	description: 'Payload schema for editing course details.',
 	type: 'object',
 	definitions: {
-		treeTagNode: {
-			oneOf: [
-				{
-					$ref: '#/definitions/newTreeTagNode',
-				},
-				{
-					$ref: '#/definitions/editExistingTreeTagNode',
-				},
-			],
-		},
-		newTreeTagNode: {
-			description: 'A new tree tag node',
+		tagTreeInsertPayloadNode: {
 			type: 'object',
 			properties: {
 				name: {
@@ -50,21 +68,64 @@ export default {
 				description: {
 					type: 'string',
 				},
-				children: {
-					type: 'array',
-					items: {
-						$ref: '#/definitions/treeTagNode',
-					},
-				},
 				metadata: {
 					$ref: '#/definitions/treeTagMetadata',
 				},
+				children: {
+					type: 'array',
+					items: {
+						$ref: '#/definitions/tagTreeInsertPayloadNode',
+					},
+				},
 			},
-			required: ['name', 'children'],
+			required: ['name'],
 			additionalProperties: false,
 		},
-		editExistingTreeTagNode: {
-			description: 'An existing tree tag node',
+		tagTreeInsertPayload: {
+			type: 'object',
+			properties: {
+				action: {
+					type: 'string',
+					enum: ['insert'],
+				},
+				parent: {
+					type: 'string',
+				},
+				subtree: {
+					$ref: '#/definitions/tagTreeInsertPayloadNode',
+				},
+			},
+			required: ['action', 'subtree'],
+			additionalProperties: false,
+		},
+		tagTreeDeletePayloadNode: {
+			type: 'object',
+			properties: {
+				id: {
+					type: 'string',
+				},
+			},
+			required: ['id'],
+			additionalProperties: false,
+		},
+		tagTreeDeletePayload: {
+			type: 'object',
+			properties: {
+				action: {
+					type: 'string',
+					enum: ['delete'],
+				},
+				tag: {
+					$ref: '#/definitions/tagTreeDeletePayloadNode',
+				},
+				recursive: {
+					type: 'boolean',
+				},
+			},
+			required: ['action', 'tag', 'recursive'],
+			additionalProperties: false,
+		},
+		tagTreeUpdatePayloadNode: {
 			type: 'object',
 			properties: {
 				id: {
@@ -76,17 +137,64 @@ export default {
 				description: {
 					type: 'string',
 				},
-				children: {
-					type: 'array',
-					items: {
-						$ref: '#/definitions/treeTagNode',
-					},
-				},
 				metadata: {
 					$ref: '#/definitions/treeTagMetadata',
 				},
 			},
-			required: ['id', 'children'],
+			required: ['id'],
+			additionalProperties: false,
+		},
+		tagTreeUpdatePayload: {
+			type: 'object',
+			properties: {
+				action: {
+					type: 'string',
+					enum: ['update'],
+				},
+				tag: {
+					$ref: '#/definitions/tagTreeUpdatePayloadNode',
+				},
+			},
+			required: ['action', 'tag'],
+			additionalProperties: false,
+		},
+		tagTreeReplacePayloadNode: {
+			type: 'object',
+			properties: {
+				id: {
+					type: 'string',
+				},
+				name: {
+					type: 'string',
+				},
+				description: {
+					type: 'string',
+				},
+				metadata: {
+					$ref: '#/definitions/treeTagMetadata',
+				},
+				children: {
+					type: 'array',
+					items: {
+						$ref: '#/definitions/tagTreeReplacePayloadNode',
+					},
+				},
+			},
+			required: ['id'],
+			additionalProperties: false,
+		},
+		tagTreeReplacePayload: {
+			type: 'object',
+			properties: {
+				action: {
+					type: 'string',
+					enum: ['replace'],
+				},
+				tree: {
+					$ref: '#/definitions/tagTreeReplacePayloadNode',
+				},
+			},
+			required: ['action', 'tree'],
 			additionalProperties: false,
 		},
 		treeTagMetadata: {
@@ -112,7 +220,16 @@ export default {
 					type: 'null',
 				},
 				{
-					$ref: '#/definitions/treeTagNode',
+					$ref: '#/definitions/tagTreeInsertPayload',
+				},
+				{
+					$ref: '#/definitions/tagTreeDeletePayload',
+				},
+				{
+					$ref: '#/definitions/tagTreeUpdatePayload',
+				},
+				{
+					$ref: '#/definitions/tagTreeReplacePayload',
 				},
 			],
 		},

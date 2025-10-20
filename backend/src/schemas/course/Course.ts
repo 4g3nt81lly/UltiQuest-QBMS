@@ -1,11 +1,13 @@
 import { model, Schema, Types, type Model } from 'mongoose';
 import Constants from '~/shared/Constants';
+import type { Optional } from '~/types/utility';
 import type {
 	IQuestion,
 	IQuestionSchema,
 	IQuestionSchemaMethods,
 } from '../question/Question';
 import type { ISendableSchema, ITimestamped, ITimestampedSchema } from '../SchemaTypes';
+import TreeTagNode, { type ITreeTagNode } from '../tag/TreeTagNode';
 import type { IUser, IUserSchema, IUserSchemaMethods } from '../user/User';
 import CourseTagTreeNodeSchema, {
 	type ICourseTagTreeNode,
@@ -37,6 +39,8 @@ export interface ICourseSchemaVirtuals {
 
 export interface ICourseSchemaMethods extends ISendableSchema<ICourse> {
 	toData(tagTree?: ICourseTagTreeNode): ICourse;
+	getTreeTagNodesMap(): Promise<Map<ITreeTagNode['id'], ITreeTagNode>>;
+	getTagTree(): Promise<Optional<ICourseTagTreeNode>>;
 }
 
 type CourseModelType = Model<
@@ -140,6 +144,13 @@ const CourseSchema = new Schema<
 				}
 				return course;
 			},
+			async getTreeTagNodesMap() {
+				return this.tagTree ? getTreeTagNodesMap(this.tagTree) : new Map();
+			},
+			async getTagTree() {
+				if (!this.tagTree) return undefined;
+				return constructPopulatedTagTree(this.tagTree, await this.getTreeTagNodesMap());
+			},
 		},
 		timestamps: true,
 		optimisticConcurrency: true,
@@ -147,3 +158,44 @@ const CourseSchema = new Schema<
 );
 
 export default model<ICourseSchema, CourseModelType>('Course', CourseSchema, 'courses');
+
+async function getTreeTagNodesMap(rawTagTree: ICourseTagTreeNodeSchema) {
+	const treeTagNodeIds: Types.ObjectId[] = [];
+	const tagTreeNodeList = [rawTagTree];
+	for (let index = 0; index < tagTreeNodeList.length; index++) {
+		const tagTreeNode = tagTreeNodeList[index];
+		treeTagNodeIds.push(tagTreeNode.node);
+		tagTreeNodeList.push(...tagTreeNode.children);
+	}
+	const treeTagNodes = await TreeTagNode.find({ _id: { $in: treeTagNodeIds } });
+	const treeTagNodesMap = new Map<string, ITreeTagNode>();
+	for (const treeTagNode of treeTagNodes) {
+		treeTagNodesMap.set(treeTagNode._id.toHexString(), treeTagNode.toData());
+	}
+	return treeTagNodesMap;
+}
+
+function constructPopulatedTagTree(
+	rawTagTree: ICourseTagTreeNodeSchema,
+	treeTagNodes: Map<string, ITreeTagNode>
+) {
+	const sentinelNode = { children: [] };
+	const parentNodeList: ICourseTagTreeNode[] = [sentinelNode as any];
+
+	const tagTreeNodeList = [rawTagTree];
+	for (let index = 0; index < tagTreeNodeList.length; index++) {
+		const tagTreeNode = tagTreeNodeList[index];
+		const parentNode = parentNodeList[index];
+		const newNode: ICourseTagTreeNode = {
+			node: treeTagNodes.get(tagTreeNode.node.toHexString())!,
+			children: [],
+		};
+		parentNode.children.push(newNode);
+		for (const childNode of tagTreeNode.children) {
+			tagTreeNodeList.push(childNode);
+			parentNodeList.push(newNode);
+		}
+	}
+
+	return sentinelNode.children[0] as ICourseTagTreeNode;
+}

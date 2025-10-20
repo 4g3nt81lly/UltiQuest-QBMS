@@ -1,16 +1,12 @@
 import { StatusCodes } from 'http-status-codes';
 import { validate } from 'jsonschema';
-import mongoose, { Types } from 'mongoose';
+import mongoose from 'mongoose';
 import { InternalServerError, NotFoundError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
 import type { ICourse } from '~/schemas/course/Course';
 import Course from '~/schemas/course/Course';
-import type {
-	ICourseTagTreeNode,
-	ICourseTagTreeNodeSchema,
-} from '~/schemas/course/CourseTagTree';
+import type { ICourseTagTreeNode } from '~/schemas/course/CourseTagTree';
 import getCourseQuerySchema from '~/schemas/course/get-course-query.schema.json';
-import TreeTagNode, { type ITreeTagNode } from '~/schemas/tag/TreeTagNode';
 import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';
 import type { Optional } from '~/types/utility';
@@ -62,15 +58,8 @@ const handleGetCourse: RouterRequestHandler<
 	}
 
 	let tagTree: Optional<ICourseTagTreeNode>;
-	if (typeof fetchTagTree === 'string' && course.tagTree) {
-		// Fetch the tag tree
-		const treeTagNodeIds = getTreeTagNodeIds(course.tagTree);
-		const treeTags = await TreeTagNode.find({ _id: { $in: treeTagNodeIds } });
-		const treeTagNodes: Record<string, ITreeTagNode> = {};
-		for (const treeTagNode of treeTags) {
-			treeTagNodes[treeTagNode._id.toHexString()] = treeTagNode.toData();
-		}
-		tagTree = constructPopulatedTagTree(course.tagTree, treeTagNodes);
+	if (typeof fetchTagTree === 'string') {
+		tagTree = await course.getTagTree();
 	}
 
 	try {
@@ -82,39 +71,3 @@ const handleGetCourse: RouterRequestHandler<
 };
 
 export default handleGetCourse;
-
-function getTreeTagNodeIds(rawTagTree: ICourseTagTreeNodeSchema) {
-	const nodeIds: Types.ObjectId[] = [];
-	const tagTreeNodeList = [rawTagTree];
-	while (tagTreeNodeList.length > 0) {
-		const tagTreeNode = tagTreeNodeList.pop()!;
-		nodeIds.push(tagTreeNode.node);
-		tagTreeNodeList.push(...tagTreeNode.children);
-	}
-	return nodeIds;
-}
-
-function constructPopulatedTagTree(
-	rawTagTree: ICourseTagTreeNodeSchema,
-	treeTagNodes: Record<string, ITreeTagNode>
-) {
-	const sentinelNode = { children: [] };
-	const parentNodeList: ICourseTagTreeNode[] = [sentinelNode as any];
-
-	const tagTreeNodeList = [rawTagTree];
-	while (tagTreeNodeList.length > 0) {
-		const tagTreeNode = tagTreeNodeList.pop()!;
-		const parentNode = parentNodeList.pop()!;
-		const newNode: ICourseTagTreeNode = {
-			node: treeTagNodes[tagTreeNode.node.toHexString()],
-			children: [],
-		};
-		parentNode.children.push(newNode);
-		for (const childNode of tagTreeNode.children) {
-			tagTreeNodeList.push(childNode);
-			parentNodeList.push(newNode);
-		}
-	}
-
-	return sentinelNode.children[0] as ICourseTagTreeNode;
-}
