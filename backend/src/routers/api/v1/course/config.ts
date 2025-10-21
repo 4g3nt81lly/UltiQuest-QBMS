@@ -26,6 +26,7 @@ export default {
 		{
 			path: '/:courseId',
 			method: 'put',
+			middleware: [verifyCourse],
 			handler: handleEditCourse,
 		},
 		{

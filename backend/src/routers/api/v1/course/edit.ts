@@ -117,9 +117,9 @@ async function handleTagTreeInsert(
 
 	// 2. Flatten subtree payload and check for duplicate names
 	const newTagNames = new Set<string>();
-	const flattenedSubtree: NewTreeTagNodePayload[] = [payload.subtree];
-	for (let index = 0; index < flattenedSubtree.length; index++) {
-		const newTreeTagPayload = flattenedSubtree[index];
+	const newTreeTagNodeDocuments = [{ ...payload.subtree, course: course._id }];
+	for (let index = 0; index < newTreeTagNodeDocuments.length; index++) {
+		const newTreeTagPayload = newTreeTagNodeDocuments[index];
 		if (existingTagNames.has(newTreeTagPayload.name)) {
 			throw new InvalidRequestError(
 				`Tag name "${newTreeTagPayload.name}" already exists in the tree.`
@@ -130,15 +130,18 @@ async function handleTagTreeInsert(
 		}
 		newTagNames.add(newTreeTagPayload.name);
 
-		if (newTreeTagPayload.children) {
-			flattenedSubtree.push(...newTreeTagPayload.children);
+		for (const childTreeTagPayload of newTreeTagPayload.children ?? []) {
+			newTreeTagNodeDocuments.push({
+				...childTreeTagPayload,
+				course: course._id,
+			});
 		}
 	}
 
 	return async (session: ClientSession) => {
 		// 3. Upsert the new tags
 		const newTreeTagNodes = new Map<NewTreeTagNodePayload['name'], ITreeTagNode>();
-		await TreeTagNode.create(flattenedSubtree, {
+		await TreeTagNode.create(newTreeTagNodeDocuments, {
 			ordered: true,
 			session,
 		}).then((updatedTreeTagNodes) => {
