@@ -12,8 +12,17 @@ export type CourseQuestionsProps = {
 	course: CourseQuestionsPageStates['course'];
 };
 
+export type CourseQuestionSelection = {
+	selectedCount: number;
+	selectedQuestions: Record<IQuestionId, IQuestion>;
+};
+
 export default function CourseQuestions({ course }: CourseQuestionsProps) {
-	const [selectedQuestions, setSelectedQuestions] = useState<Record<IQuestionId, IQuestion>>({});
+	const [questionSelection, setQuestionSelection] = useState<CourseQuestionSelection>({
+		selectedCount: 0,
+		selectedQuestions: {},
+	});
+	const { selectedCount, selectedQuestions } = questionSelection;
 	const [deletionConfirmModalIsOpen, setDeletionConfirmModalOpen] = useState(false);
 
 	const deleteSelectedQuestions = useCallback(async () => {
@@ -38,7 +47,7 @@ export default function CourseQuestions({ course }: CourseQuestionsProps) {
 			<div className="flex justify-between">
 				<Typography level="h2">Questions</Typography>
 				<div className="flex gap-3">
-					{Object.keys(selectedQuestions).length > 0 && (
+					{selectedCount > 0 && (
 						<Button variant="soft" color="danger" onClick={() => setDeletionConfirmModalOpen(true)}>
 							Delete
 						</Button>
@@ -48,12 +57,12 @@ export default function CourseQuestions({ course }: CourseQuestionsProps) {
 			</div>
 			<QuestionTable
 				questions={course.questions}
-				selectedQuestions={selectedQuestions}
-				setSelectedQuestions={setSelectedQuestions}
+				questionSelection={questionSelection}
+				setQuestionSelection={setQuestionSelection}
 			/>
 			<ConfirmModal
 				title="Question Deletion"
-				message={`Are you sure you want to delete ${Object.keys(selectedQuestions).length} selected questions?`}
+				message={`Are you sure you want to delete ${selectedCount} selected questions?`}
 				isOpen={deletionConfirmModalIsOpen}
 				setModalOpen={setDeletionConfirmModalOpen}
 				action={deleteSelectedQuestions}

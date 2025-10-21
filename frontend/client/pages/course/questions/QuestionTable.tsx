@@ -8,6 +8,7 @@ import {
 } from '@shared/types/model/Question';
 import type { Optional } from '@shared/types/utility';
 import { useState, type ReactNode } from 'react';
+import type { CourseQuestionSelection } from './CourseQuestions';
 
 export type QuestionTableColumn =
 	| 'title'
@@ -57,12 +58,16 @@ const questionTableRowComponents: Partial<
 
 export type QuestionTableProps = {
 	questions: Questions;
-	selectedQuestions: Record<IQuestion['id'], IQuestion>;
-	setSelectedQuestions: ReactSetter<Record<IQuestion['id'], IQuestion>>;
+	questionSelection: CourseQuestionSelection;
+	setQuestionSelection: ReactSetter<CourseQuestionSelection>;
 };
 
 export default function QuestionTable(props: QuestionTableProps) {
-	const { questions, selectedQuestions, setSelectedQuestions } = props;
+	const {
+		questions,
+		questionSelection: { selectedCount, selectedQuestions },
+		setQuestionSelection: setSelectedQuestions,
+	} = props;
 
 	const [questionsPerPage, setQuestionsPerPage] = useState(questionsPerPagePresets[0]);
 	const [pageNumber, setPageNumber] = useState(1);
@@ -92,23 +97,31 @@ export default function QuestionTable(props: QuestionTableProps) {
 	const handleSelectAllQuestions = () => {
 		// TODO: test if this triggers re-render
 		const selected = noSelection || !allQuestionsSelected;
-		const newSelectedQuestions: QuestionTableProps['selectedQuestions'] = {};
+		const newSelectedQuestions: typeof selectedQuestions = {};
+		let newSelectedCount: number;
 		if (selected) {
 			for (const question of questions) {
 				newSelectedQuestions[question.id] = question;
 			}
+			newSelectedCount = questions.length;
+		} else {
+			newSelectedCount = 0;
 		}
-		setSelectedQuestions(newSelectedQuestions);
+		setSelectedQuestions({
+			selectedCount: newSelectedCount,
+			selectedQuestions: newSelectedQuestions,
+		});
 	};
 
 	const handleSelectQuestion = (question: IQuestion, selected: boolean) => {
 		const newSelectedQuestions = { ...selectedQuestions, [question.id]: question };
-		if (selected) {
-			setSelectedQuestions(newSelectedQuestions);
-		} else {
+		if (!selected) {
 			delete newSelectedQuestions[question.id];
-			setSelectedQuestions(newSelectedQuestions);
 		}
+		setSelectedQuestions({
+			selectedCount: selectedCount + (selected ? 1 : -1),
+			selectedQuestions: newSelectedQuestions,
+		});
 	};
 
 	return (
