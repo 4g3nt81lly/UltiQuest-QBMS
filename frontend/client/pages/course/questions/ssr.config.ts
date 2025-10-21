@@ -1,5 +1,6 @@
 import {
 	assertAPIResponseError,
+	getCourseDefaultLayout,
 	redirectToLoginIfUnauthorized,
 } from '@server/helpers';
 import type { PageRenderConfig } from '@server/types';
@@ -15,7 +16,7 @@ export default {
 		try {
 			course = await server
 				.backendAPI(request)
-				.get<ICourse>(`/course/${courseId}?questions`, {
+				.get<ICourse>(`/course/${courseId}?questions&tree`, {
 					expectedStatusCodes: [StatusCodes.OK],
 				});
 		} catch (error: any) {
@@ -31,6 +32,7 @@ export default {
 
 		const { body, preloadScript } = renderer.renderCourseQuestionsPage({
 			course,
+			defaultLayout: getCourseDefaultLayout(request),
 		});
 		processor!.populatePreset({
 			title: `Questions - ${course.name}`,

@@ -8,7 +8,7 @@ import PLFileEditor from './PLFileEditor';
 import QuestionContentEditor from './QuestionContentEditor';
 import QuestionReadmeView from './QuestionReadmeView';
 import QuestionSettings from './QuestionSettings';
-import TreeTagEditor from './TreeTagEditor';
+import QuestionTagTreeEditor from './QuestionTagTreeEditor';
 
 export enum QuestionPageTabs {
 	Readme = 'README',
@@ -87,7 +87,7 @@ export default function QuestionPage() {
 						<QuestionContentEditor question={question} />
 					</TabPanel>
 					<TabPanel value={QuestionPageTabs.TreeTagEditor} className="px-0">
-						<TreeTagEditor question={question} />
+						<QuestionTagTreeEditor question={question} />
 					</TabPanel>
 					<TabPanel value={QuestionPageTabs.Settings}>
 						<QuestionSettings />

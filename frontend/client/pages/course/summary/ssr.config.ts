@@ -1,5 +1,6 @@
 import {
 	assertAPIResponseError,
+	getCourseDefaultLayout,
 	redirectToLoginIfUnauthorized,
 } from '@server/helpers';
 import type { PageRenderConfig } from '@server/types';
@@ -30,6 +31,7 @@ export default {
 
 		const { body, preloadScript } = renderer.renderCourseSummaryPage({
 			course,
+			defaultLayout: getCourseDefaultLayout(request),
 		});
 		processor!.populatePreset({
 			title: `Summary - ${course.name}`,

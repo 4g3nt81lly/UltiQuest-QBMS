@@ -5,6 +5,7 @@ import sliceReducers from './slice-reducers';
 
 export type CourseSummaryPageStates = {
 	course: ICourse;
+	defaultLayout: [number, number];
 };
 
 const store = configureStore<CourseSummaryPageStates>({

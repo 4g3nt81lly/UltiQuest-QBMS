@@ -1,7 +1,8 @@
 import type { APIResponseError } from '@shared/errors/rest';
 import * as cheerio from 'cheerio';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
+import { validate } from 'jsonschema';
 import type { RequestHandlerAPI } from './types';
 
 export async function timeAsync(callback: () => Promise<any>) {
@@ -32,6 +33,28 @@ export function redirectToLoginIfUnauthorized(
 		return true;
 	}
 	return false;
+}
+
+export function getCourseDefaultLayout(request: Request) {
+	const fallbackLayout: [number, number] = [20, 80];
+	const defaultLayoutCookie = request.cookies['course-page:resizable-layout'];
+	let defaultLayout: [number, number];
+	try {
+		defaultLayout = JSON.parse(defaultLayoutCookie);
+	} catch {
+		return fallbackLayout;
+	}
+	const defaultLayoutSchema = {
+		type: 'array',
+		items: {
+			type: 'number',
+		},
+		minItems: 2,
+		maxItems: 2,
+	};
+
+	const { valid } = validate(defaultLayout, defaultLayoutSchema);
+	return valid ? defaultLayout : fallbackLayout;
 }
 
 export function processPLQuestionPage(html: string) {

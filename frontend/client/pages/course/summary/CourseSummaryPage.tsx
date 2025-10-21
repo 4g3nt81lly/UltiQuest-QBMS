@@ -1,24 +1,16 @@
 import type { CourseSummaryPageStates } from '@client/stores/course/summary/store';
 import { useReduxSelector } from '@client/utils/hooks';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
-import QuestionMarkIcon from '@mui/icons-material/QuestionMark';
-import SummarizeIcon from '@mui/icons-material/Summarize';
-import {
-	Breadcrumbs,
-	Link,
-	List,
-	ListItem,
-	ListItemButton,
-	ListItemDecorator,
-	Typography,
-} from '@mui/joy';
+import { Breadcrumbs, Link, Typography } from '@mui/joy';
+import CourseResizableLayout from '../CourseResizableLayout';
+import { CourseSideNavBarTabs } from '../CourseSideNavBar';
 import CourseSummary from './CourseSummary';
 
 // TODO: Add navigation bar
 
 export default function CourseSummaryPage() {
-	const course = useReduxSelector<CourseSummaryPageStates>('course');
+	const course = useReduxSelector<CourseSummaryPageStates, 'course'>('course');
+	const defaultLayout = useReduxSelector<CourseSummaryPageStates, 'defaultLayout'>('defaultLayout');
 
 	return (
 		<div className="flex flex-col">
@@ -36,38 +28,13 @@ export default function CourseSummaryPage() {
 				<Typography color="neutral">Summary</Typography>
 			</Breadcrumbs>
 
-			<div className="flex size-full overflow-y-auto">
-				<List className="sticky top-0 h-full w-[240px] max-w-[240px] min-w-[240px]">
-					<ListItem>
-						<ListItemButton onClick={() => (window.location.href = './summary')} selected>
-							<ListItemDecorator>
-								<SummarizeIcon />
-							</ListItemDecorator>
-							Summary
-						</ListItemButton>
-					</ListItem>
-					<ListItem>
-						<ListItemButton onClick={() => (window.location.href = './questions')}>
-							<ListItemDecorator>
-								<QuestionMarkIcon />
-							</ListItemDecorator>
-							Questions
-						</ListItemButton>
-					</ListItem>
-					<ListItem>
-						<ListItemButton onClick={() => (window.location.href = './assessments')}>
-							<ListItemDecorator>
-								<LibraryBooksIcon />
-							</ListItemDecorator>
-							Assessments
-						</ListItemButton>
-					</ListItem>
-				</List>
-				<div className="w-0.5 bg-[#dde7ee]" />
-				<div className="flex h-[94vh] w-full overflow-y-scroll">
-					<CourseSummary course={course} />
-				</div>
-			</div>
+			<CourseResizableLayout
+				course={course}
+				defaultLayout={defaultLayout}
+				selectedTab={CourseSideNavBarTabs.Summary}
+			>
+				<CourseSummary course={course} />
+			</CourseResizableLayout>
 		</div>
 	);
 }
