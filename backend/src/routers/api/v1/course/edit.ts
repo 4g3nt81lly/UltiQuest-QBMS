@@ -24,7 +24,6 @@ import TreeTagNode, { type ITreeTagNode } from '~/schemas/tag/TreeTagNode';
 import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';
 import type { Optional } from '~/types/utility';
-import { printRawTagTree } from '~/utils/helpers';
 import { isPresent } from '~/utils/validation';
 
 const handleEditCourse: RouterRequestHandler<
@@ -258,7 +257,6 @@ function handleTagTreeDelete(
 		targetNodeList.push(tagTreeNode);
 		break;
 	}
-	printRawTagTree(course.tagTree!);
 	if (targetNodeList.length === 0) {
 		throw new InvalidRequestError(
 			`No node with ID "${targetId}" was found in the tag tree.`
@@ -266,7 +264,7 @@ function handleTagTreeDelete(
 	}
 	// 3. Unset tag tree field if target node is root
 	if (isDeletingRoot) {
-		delete course.tagTree;
+		course.tagTree = undefined;
 	}
 
 	// 3.5 Prepare list of target node IDs for deletion

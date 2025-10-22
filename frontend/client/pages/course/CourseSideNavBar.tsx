@@ -129,7 +129,7 @@ export default function CourseSideNavBar(props: CourseSideNavBarProps) {
 				</ListItem>
 				<ListItem nested>
 					<ListSubheader>Tags</ListSubheader>
-					{tagTree && (
+					{tagTree ? (
 						<RichTreeView
 							items={[tagTree]}
 							getItemId={(item) => item.node.id}
@@ -139,11 +139,25 @@ export default function CourseSideNavBar(props: CourseSideNavBarProps) {
 							slots={{ item: CourseTagTreeNodeItem as any }}
 							slotProps={{
 								item: {
+									tagTree,
 									beginEditTreeTag,
 									deleteTreeTag: promptDeleteTreeTag,
 								} as CourseTagTreeNodeItemProps,
 							}}
 						/>
+					) : (
+						<List>
+							<ListItem>
+								<ListItemButton
+									onClick={() => setTreeTagEditStates({ tagTreeNode: null, insert: true })}
+								>
+									<ListItemDecorator>
+										<AddIcon />
+									</ListItemDecorator>
+									Create a tag
+								</ListItemButton>
+							</ListItem>
+						</List>
 					)}
 				</ListItem>
 			</List>
@@ -167,6 +181,7 @@ export default function CourseSideNavBar(props: CourseSideNavBarProps) {
 interface CourseTagTreeNodeItemProps
 	extends Omit<UseTreeItemParameters, 'rootRef'>,
 		Omit<HTMLAttributes<HTMLLIElement>, 'onFocus'> {
+	tagTree: ICourseTagTreeNode;
 	beginEditTreeTag: (tagTreeNode: ICourseTagTreeNode, insert: boolean) => void;
 	deleteTreeTag: (tagTreeNode: ICourseTagTreeNode, recursive: boolean) => void;
 }
@@ -178,7 +193,7 @@ const CourseTagTreeNodeItem = forwardRef(function CourseTagTreeNodeItem(
 	// prettier-ignore
 	const {
 		id, itemId, label, disabled, children,
-		beginEditTreeTag, deleteTreeTag: deleteTreeTags,
+		tagTree, beginEditTreeTag, deleteTreeTag,
 		...other
 	} = props;
 
@@ -238,7 +253,8 @@ const CourseTagTreeNodeItem = forwardRef(function CourseTagTreeNodeItem(
 							<MenuItem
 								variant="soft"
 								color="danger"
-								onClick={() => deleteTreeTags(tagTreeNode, false)}
+								disabled={tagTreeNode.node.id === tagTree.node.id}
+								onClick={() => deleteTreeTag(tagTreeNode, false)}
 							>
 								<ListItemDecorator sx={{ color: 'inherit' }}>
 									<DeleteIcon />
@@ -248,7 +264,7 @@ const CourseTagTreeNodeItem = forwardRef(function CourseTagTreeNodeItem(
 							<MenuItem
 								variant="soft"
 								color="danger"
-								onClick={() => deleteTreeTags(tagTreeNode, true)}
+								onClick={() => deleteTreeTag(tagTreeNode, true)}
 							>
 								<ListItemDecorator sx={{ color: 'inherit' }}>
 									<DeleteIcon />

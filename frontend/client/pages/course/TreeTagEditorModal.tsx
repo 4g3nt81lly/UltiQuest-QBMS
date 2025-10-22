@@ -20,10 +20,15 @@ import { useRef, useState, type ChangeEventHandler, type MouseEventHandler } fro
 import { useDispatch } from 'react-redux';
 
 export type TreeTagEditorModalProps = {
-	treeTagEditStates: {
-		tagTreeNode: ICourseTagTreeNode;
-		insert: boolean;
-	};
+	treeTagEditStates:
+		| {
+				tagTreeNode: ICourseTagTreeNode;
+				insert: boolean;
+		  }
+		| {
+				tagTreeNode: null;
+				insert: true;
+		  };
 	dismiss: () => void;
 };
 
@@ -48,9 +53,9 @@ export default function TreeTagEditorModal(props: TreeTagEditorModalProps) {
 		const description = editedDescription.current;
 		try {
 			if (insert) {
-				await dispatch(insertTreeTag({ name, description, parent: tagTreeNode.node.id })).unwrap();
+				await dispatch(insertTreeTag({ name, description, parent: tagTreeNode?.node.id }));
 			} else {
-				await dispatch(updateTreeTag({ id: tagTreeNode.node.id, name, description })).unwrap();
+				await dispatch(updateTreeTag({ id: tagTreeNode.node.id, name, description }));
 			}
 			dismiss();
 		} catch (error) {

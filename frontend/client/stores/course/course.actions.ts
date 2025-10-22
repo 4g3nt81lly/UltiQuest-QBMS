@@ -55,7 +55,7 @@ export const editCourseDetails = createAsyncThunk<
 
 export const insertTreeTag = createAsyncThunk<
 	ICourse,
-	{ name: string; description: string; parent: string },
+	{ name: string; description: string; parent?: string },
 	CoursePagesThunkAPI
 >('course/insert-tag', async ({ name, description, parent }, { getState }) => {
 	const { course } = getState();
