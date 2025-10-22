@@ -87,6 +87,23 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 			<Typography level="h2" className="mb-3">
 				{course.name}
 			</Typography>
+			<div className="flex gap-3">
+				<MenuBookIcon fontSize="small" className="text-gray-400" />
+				<Typography fontWeight="md">{course.questions.length} Questions</Typography>
+			</div>
+			{/* TODO: Tag chips navigate to questions page filtered by selected tag */}
+			<div className="flex gap-3">
+				<StyleIcon fontSize="small" className="text-gray-400" />
+				{allPlainTags.length > 0 ? (
+					<div className="flex flex-wrap gap-2">
+						{allPlainTags.map((tag) => (
+							<Chip key={tag}>{tag}</Chip>
+						))}
+					</div>
+				) : (
+					<Typography textColor="text.tertiary">No tags.</Typography>
+				)}
+			</div>
 			<div className="flex flex-col">
 				{descriptionIsEmpty && !isEditingDescription ? (
 					<div className="flex justify-between">
@@ -130,23 +147,6 @@ export default function CourseSummary({ course }: CourseSummaryProps) {
 							)}
 						</div>
 					</>
-				)}
-			</div>
-			<div className="flex gap-3">
-				<MenuBookIcon fontSize="small" className="text-gray-400" />
-				<Typography fontWeight="md">{course.questions.length} Questions</Typography>
-			</div>
-			{/* TODO: Tag chips navigate to questions page filtered by selected tag */}
-			<div className="flex gap-3">
-				<StyleIcon fontSize="small" className="text-gray-400" />
-				{allPlainTags.length > 0 ? (
-					<div className="flex flex-wrap gap-2">
-						{allPlainTags.map((tag) => (
-							<Chip key={tag}>{tag}</Chip>
-						))}
-					</div>
-				) : (
-					<Typography textColor="text.tertiary">No tags.</Typography>
 				)}
 			</div>
 
