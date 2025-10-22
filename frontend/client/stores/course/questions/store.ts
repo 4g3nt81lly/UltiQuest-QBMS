@@ -1,12 +1,12 @@
 import { configureStore } from '@reduxjs/toolkit';
-import type { ICourse } from '@shared/types/model/Course';
 import { getPreloadedState } from '@shared/utils/helpers';
+import type {
+	CoursePagesSharedStates,
+	CoursePagesThunkAPI,
+} from '../course.actions';
 import sliceReducers from './slice-reducers';
 
-export type CourseQuestionsPageStates = {
-	course: Omit<ICourse, 'users'>;
-	defaultLayout: [number, number];
-};
+export interface CourseQuestionsPageStates extends CoursePagesSharedStates {}
 
 const store = configureStore<CourseQuestionsPageStates>({
 	reducer: sliceReducers,
@@ -17,7 +17,7 @@ export default store;
 
 export type CourseQuestionsPageDispatch = typeof store.dispatch;
 
-export type CoursePageThunkAPI = {
+export interface CourseQuestionsPageThunkAPI extends CoursePagesThunkAPI {
 	state: CourseQuestionsPageStates;
 	dispatch: CourseQuestionsPageDispatch;
-};
+}

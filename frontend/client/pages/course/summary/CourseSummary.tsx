@@ -4,7 +4,7 @@ import TagTreeEditor, {
 	type TagTreeEditorProps,
 	type TreeTagReactFlowNode,
 } from '@client/components/TagTree/TagTreeEditor';
-import { editCourseDetails } from '@client/stores/course/summary/course-summary.slice';
+import { editCourseDetails } from '@client/stores/course/course.actions';
 import type { CourseSummaryPageDispatch } from '@client/stores/course/summary/store';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import MenuBookIcon from '@mui/icons-material/MenuBook';

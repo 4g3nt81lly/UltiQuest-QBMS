@@ -68,8 +68,8 @@ export default function QuestionReadmeView({ question }: QuestionReadmeViewProps
 			<ConfirmModal
 				title="Discard Edit"
 				message="Do you really wish to discard your edits? This cannot be undone."
-				isOpen={confirmDiscardEditModalIsOpen}
-				setModalOpen={setConfirmDiscardEditModalOpen}
+				open={confirmDiscardEditModalIsOpen}
+				dismiss={() => setConfirmDiscardEditModalOpen(false)}
 				action={discardReadmeEdit}
 			/>
 		</div>

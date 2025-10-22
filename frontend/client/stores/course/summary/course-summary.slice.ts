@@ -1,36 +1,33 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import type { EditableCourse, ICourse } from '@shared/types/model/Course';
-import { isPresent } from '@shared/utils/helpers';
-import type { CoursePageThunkAPI } from './store';
+import { createSlice } from '@reduxjs/toolkit';
+import type { ICourse } from '@shared/types/model/Course';
+import {
+	deleteTreeTag,
+	editCourseDetails,
+	insertTreeTag,
+	setCourseDetails,
+	setCourseState,
+	updateTreeTag,
+} from '../course.actions';
 
 const courseSlice = createSlice({
 	name: 'course',
 	initialState: <ICourse>{},
 	reducers: {},
 	extraReducers(builder) {
-		builder.addCase(editCourseDetails.fulfilled, (state, { payload }) => {
-			if (isPresent(payload.name)) {
-				state.name = payload.name;
-			}
-			if (isPresent(payload.description)) {
-				state.description = payload.description;
-			}
-		});
+		builder
+			.addCase(editCourseDetails.fulfilled, (state, { payload }) => {
+				setCourseDetails(state, payload);
+			})
+			.addCase(insertTreeTag.fulfilled, (state, { payload }) => {
+				setCourseState(state, payload);
+			})
+			.addCase(deleteTreeTag.fulfilled, (state, { payload }) => {
+				setCourseState(state, payload);
+			})
+			.addCase(updateTreeTag.fulfilled, (state, { payload }) => {
+				setCourseState(state, payload);
+			});
 	},
-});
-
-// TODO: Actually edit course details
-export const editCourseDetails = createAsyncThunk<
-	any,
-	Partial<EditableCourse>,
-	CoursePageThunkAPI
->('course/edit', async (editInfo, { getState }) => {
-	// Invoke edit endpoint to actually modify course details
-	const state = getState();
-	return {
-		name: editInfo.name,
-		description: editInfo.description,
-	};
 });
 
 export const courseSummaryPageActions = courseSlice.actions;

@@ -78,8 +78,8 @@ export default function QuestionContentEditor({ question }: QuestionContentEdito
 			<ConfirmModal
 				title="Discard Edit"
 				message="Do you really wish to discard your edits? This cannot be undone."
-				isOpen={confirmDiscardEditModalIsOpen}
-				setModalOpen={setConfirmDiscardEditModalOpen}
+				open={confirmDiscardEditModalIsOpen}
+				dismiss={() => setConfirmDiscardEditModalOpen(false)}
 				action={discardContentEdit}
 			/>
 		</>

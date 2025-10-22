@@ -1,26 +1,25 @@
-import type { ReactSetter } from '@client/types';
 import { Button, Modal, ModalClose, Typography } from '@mui/joy';
 
 export type ConfirmModalProps = {
 	title?: string;
 	message?: string;
-	isOpen: boolean;
-	setModalOpen: ReactSetter<boolean>;
+	open: boolean;
+	dismiss: () => void;
 	action: () => void;
 };
 
 export default function ConfirmModal(props: ConfirmModalProps) {
-	const { title = 'Confirm', message = 'Are you sure?', isOpen, setModalOpen, action } = props;
+	const { title = 'Confirm', message = 'Are you sure?', open, dismiss, action } = props;
 
 	const closeModal = (confirmed: boolean, close: boolean = true) => {
-		if (close) setModalOpen(false);
+		if (close) dismiss();
 		if (confirmed) action();
 	};
 
 	return (
 		<Modal
 			className="flex items-center justify-center"
-			open={isOpen}
+			open={open}
 			onClose={(_event, reason) => closeModal(false, reason === 'closeClick')}
 		>
 			<div className="relative flex h-fit max-w-[320px] flex-col gap-3 rounded-2xl bg-white px-7 pt-5 pb-7">
