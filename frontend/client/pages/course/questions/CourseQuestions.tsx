@@ -32,8 +32,12 @@ export default function CourseQuestions({ course }: CourseQuestionsProps) {
 		selectedQuestions: {},
 	});
 	const [searchMode, setSearchMode] = useState<Nullable<CourseQuestionSearchMode>>(null);
+	// FIXME: Use server-side filtering instead
+	const [filteredQuestions, setFilteredQuestions] = useState<IQuestion[]>(course.questions);
+
 	const [deletionConfirmModalIsOpen, setDeletionConfirmModalOpen] = useState(false);
 
+	const searchString = useRef('');
 	const previousSearchMode = useRef(CourseQuestionSearchMode.Basic);
 
 	const { selectedCount, selectedQuestions } = questionSelection;
@@ -50,6 +54,16 @@ export default function CourseQuestions({ course }: CourseQuestionsProps) {
 				: CourseQuestionSearchMode.Basic;
 		setSearchMode(newSearchMode);
 		previousSearchMode.current = newSearchMode;
+	};
+
+	const searchTitleKeyword = () => {
+		// Deselect selected questions first
+		setQuestionSelection({ selectedCount: 0, selectedQuestions: {} });
+		const searchTitleString = searchString.current;
+		const filtered = course.questions.filter((question) =>
+			question.title.includes(searchTitleString)
+		);
+		setFilteredQuestions(filtered);
 	};
 
 	const deleteSelectedQuestions = useCallback(async () => {
@@ -102,8 +116,17 @@ export default function CourseQuestions({ course }: CourseQuestionsProps) {
 						>
 							<Input
 								type="search"
+								onKeyDown={(event) => {
+									if (event.key === 'Enter') searchTitleKeyword();
+								}}
+								defaultValue={searchString.current}
+								onChange={(event) => (searchString.current = event.target.value)}
 								placeholder="Search..."
-								endDecorator={<SearchIcon />}
+								endDecorator={
+									<IconButton onClick={searchTitleKeyword}>
+										<SearchIcon />
+									</IconButton>
+								}
 								className="w-full"
 							/>
 							<IconButton onClick={toggleAdvancedSearch}>
@@ -115,9 +138,9 @@ export default function CourseQuestions({ course }: CourseQuestionsProps) {
 			</motion.div>
 			<AnimatePresence>
 				{searchMode !== CourseQuestionSearchMode.Advanced && (
-					<motion.div className="flex" layout>
+					<motion.div className="flex" layout="position">
 						<QuestionTable
-							questions={course.questions}
+							questions={filteredQuestions}
 							questionSelection={questionSelection}
 							setQuestionSelection={setQuestionSelection}
 						/>
