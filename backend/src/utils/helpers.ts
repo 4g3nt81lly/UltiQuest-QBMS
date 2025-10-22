@@ -6,6 +6,7 @@ import {
 	MethodNotAllowedError,
 	UnauthorizedRequestError,
 } from '~/errors/rest';
+import type { ICourseTagTreeNodeSchema } from '~/schemas/course/CourseTagTree';
 import type {
 	IRouterEndpointError,
 	IRouterEndpointResponse,
@@ -107,4 +108,14 @@ export function wrapMiddleware(middleware: RouterMiddleware<any>) {
 			sendErrorResponse(error, response);
 		}
 	};
+}
+
+export function printRawTagTree(tagTree: ICourseTagTreeNodeSchema) {
+	function print(node: ICourseTagTreeNodeSchema, level: number) {
+		console.log('  '.repeat(level) + `- ${node.node.toHexString()}`);
+		for (const childNode of node.children) {
+			print(childNode, level + 1);
+		}
+	}
+	print(tagTree, 0);
 }

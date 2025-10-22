@@ -24,6 +24,7 @@ import TreeTagNode, { type ITreeTagNode } from '~/schemas/tag/TreeTagNode';
 import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';
 import type { Optional } from '~/types/utility';
+import { printRawTagTree } from '~/utils/helpers';
 import { isPresent } from '~/utils/validation';
 
 const handleEditCourse: RouterRequestHandler<
@@ -68,7 +69,7 @@ const handleEditCourse: RouterRequestHandler<
 						tagTreeUpdator = handleTagTreeDelete(course, tagTreePayload);
 						break;
 					case 'update':
-						tagTreeUpdator = handleTagTreeUpdate(course, tagTreePayload);
+						tagTreeUpdator = await handleTagTreeUpdate(course, tagTreePayload);
 						break;
 					case 'replace':
 						tagTreeUpdator = handleTagTreeReplace(course, tagTreePayload);
@@ -230,28 +231,34 @@ function handleTagTreeDelete(
 	for (let index = 0; index < tagTreeNodeList.length; index++) {
 		const tagTreeNode = tagTreeNodeList[index];
 		if (!tagTreeNode.node.equals(targetId)) {
-			tagTreeNodeList.push(...tagTreeNode.children);
+			for (const childTagTreeNode of tagTreeNode.children) {
+				tagTreeNodeList.push(childTagTreeNode);
+				tagTreeNodeParents.set(childTagTreeNode.node.toHexString(), tagTreeNode);
+			}
 			continue;
 		}
 		const tagTreeNodeParent = tagTreeNodeParents.get(tagTreeNode.node.toHexString());
-		if (recursive) {
-			if (tagTreeNodeParent) {
-				tagTreeNodeParent.children = tagTreeNode.children;
+		if (tagTreeNodeParent) {
+			// Deleting a non-root node
+			const childIndex = tagTreeNodeParent.children.indexOf(tagTreeNode);
+			const inheritedChildren = recursive ? [] : tagTreeNode.children;
+			if (childIndex >= 0) {
+				// Parent inherits all children of target node
+				// childIndex should NEVER be -1 anyways
+				tagTreeNodeParent!.children.splice(childIndex, 1, ...inheritedChildren);
+			}
+			if (!recursive) {
+				// Clear children list to avoid recursive removal
+				tagTreeNode.children = [];
 			}
 		} else {
-			// Non-recursive removal is undefined for root node
-			const childIndex = tagTreeNodeParent!.children.indexOf(tagTreeNode);
-			if (childIndex < 0) {
-				// childIndex should NEVER be -1 anyways
-				tagTreeNodeParent!.children.splice(childIndex);
-			}
-			// Clear children list to avoid recursive removal
-			tagTreeNode.children = [];
+			// Only recursive removal is allowed for root node
 		}
 		// Register as target for another traversal
 		targetNodeList.push(tagTreeNode);
 		break;
 	}
+	printRawTagTree(course.tagTree!);
 	if (targetNodeList.length === 0) {
 		throw new InvalidRequestError(
 			`No node with ID "${targetId}" was found in the tag tree.`
@@ -286,12 +293,29 @@ function handleTagTreeDelete(
 	};
 }
 
-function handleTagTreeUpdate(course: ICourseSchema, { tag }: TagTreeUpdatePayload) {
+async function handleTagTreeUpdate(course: ICourseSchema, { tag }: TagTreeUpdatePayload) {
 	let shouldUpdate = false;
 	const updateDocument: Record<string, any> = {};
-	for (let [key, value] of Object.entries(tag)) {
-		if (key === 'id' || !isPresent(value)) continue;
-		updateDocument[key] = value;
+	if (isPresent(tag.name)) {
+		// Check if the new tag name already exists
+		if (
+			await TreeTagNode.exists({
+				course: course._id,
+				name: tag.name,
+				_id: { $ne: tag.id },
+			})
+		) {
+			throw new InvalidRequestError(`Tag name "${tag.name}" already exists in the tree.`);
+		}
+		updateDocument.name = tag.name;
+		shouldUpdate = true;
+	}
+	if (isPresent(tag.description)) {
+		updateDocument.description = tag.description;
+		shouldUpdate = true;
+	}
+	if (isPresent(tag.metadata)) {
+		updateDocument.metadata = tag.metadata;
 		shouldUpdate = true;
 	}
 	return async (session: ClientSession) => {
@@ -347,7 +371,7 @@ function handleTagTreeReplace(
 			const updatedTreeTagNode = await handleTagTreeUpdate(course, {
 				action: 'update',
 				tag: updatePayload,
-			})(session);
+			}).then((callback) => callback(session));
 			if (updatedTreeTagNode === null) {
 				// No document was updated, this is unexpected
 				throw new InvalidRequestError(
