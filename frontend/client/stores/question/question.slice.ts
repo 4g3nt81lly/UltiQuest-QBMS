@@ -1,25 +1,42 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import type { EditableQuestion, IQuestion } from '@shared/types/model/Question';
+import type {
+	IQuestion,
+	QuestionEditPayload,
+} from '@shared/types/model/Question';
+import type { Nullable } from '@shared/types/utility';
+import apiController from '@shared/utils/APIController';
+import { StatusCodes } from 'http-status-codes';
 import type { QuestionPageThunkAPI } from './store';
 
 const questionSlice = createSlice({
 	name: 'question',
 	initialState: <IQuestion>{},
 	reducers: {},
+	extraReducers(builder) {
+		builder.addCase(editQuestion.fulfilled, (state, { payload }) => {
+			if (!payload) return;
+			state.title = payload.title;
+			state.description = payload.description;
+			state.contentType = payload.contentType;
+			state.content = payload.content;
+			state.plainTags = payload.plainTags;
+			state.treeTags = payload.treeTags;
+		});
+	},
 });
 
-// TODO: Actually edit question
 export const editQuestion = createAsyncThunk<
-	any,
-	Partial<EditableQuestion>,
+	Nullable<IQuestion>,
+	Partial<QuestionEditPayload>,
 	QuestionPageThunkAPI
->('course/edit', async (editInfo, { getState }) => {
-	// Invoke edit endpoint to actually modify question details
-	const state = getState();
-	return {
-		title: editInfo.title,
-		description: editInfo.description,
-	};
+>('course/edit', async (editPayload, { getState }) => {
+	const { question } = getState();
+	return apiController.default.put<
+		Nullable<IQuestion>,
+		Partial<QuestionEditPayload>
+	>(`/question/${question.id}`, editPayload, {
+		expectedStatusCodes: [StatusCodes.OK],
+	});
 });
 
 export default questionSlice.reducer;

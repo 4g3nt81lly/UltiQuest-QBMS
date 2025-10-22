@@ -1,4 +1,5 @@
 import { StatusCodes } from 'http-status-codes';
+import type { Document } from 'mongoose';
 import { InternalServerError } from '~/errors/api';
 import type {
 	IQuestion,
@@ -13,11 +14,18 @@ const handleGetQuestion: RouterRequestHandler<
 	any,
 	any,
 	any,
-	{ question: IQuestionSchema & IQuestionSchemaMethods }
+	{
+		question: Document<unknown, {}, IQuestionSchema, {}> &
+			IQuestionSchema &
+			IQuestionSchemaMethods;
+	}
 > = async (request, response) => {
+	const question = response.locals.question;
 	try {
+		await question.populate('treeTags');
+
 		response.status(StatusCodes.OK);
-		return response.locals.question.toData();
+		return question.toData();
 	} catch {
 		throw new InternalServerError();
 	}

@@ -1,9 +1,30 @@
-import type { QuestionPageStates } from '@client/stores/question/store';
+import ConfirmModal from '@client/components/ConfirmModal';
+import { editQuestion } from '@client/stores/question/question.slice';
+import type { QuestionPageDispatch, QuestionPageStates } from '@client/stores/question/store';
 import { useReduxSelector } from '@client/utils/hooks';
+import AccountTreeIcon from '@mui/icons-material/AccountTree';
+import CheckIcon from '@mui/icons-material/Check';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import { Breadcrumbs, Chip, Link, Tab, TabList, TabPanel, Tabs, Typography } from '@mui/joy';
+import ClearIcon from '@mui/icons-material/Clear';
+import StyleIcon from '@mui/icons-material/Style';
+import {
+	Autocomplete,
+	Breadcrumbs,
+	Chip,
+	ChipDelete,
+	IconButton,
+	Link,
+	Tab,
+	TabList,
+	TabPanel,
+	Tabs,
+	Typography,
+} from '@mui/joy';
 import { QuestionSourceType } from '@shared/types/model/Question';
-import { useState, type SyntheticEvent } from 'react';
+import type { ITreeTagNode } from '@shared/types/model/TreeTag';
+import type { Nullable } from '@shared/types/utility';
+import { useRef, useState } from 'react';
+import { useDispatch } from 'react-redux';
 import PLFileEditor from './PLFileEditor';
 import QuestionContentEditor from './QuestionContentEditor';
 import QuestionReadmeView from './QuestionReadmeView';
@@ -19,15 +40,68 @@ export enum QuestionPageTabs {
 	PLFileEditor = 'Edit question.html',
 }
 
+// TODO: Move plain/tree tag editing to their own components
+
 export default function QuestionPage() {
+	const dispatch = useDispatch<QuestionPageDispatch>();
 	const course = useReduxSelector<QuestionPageStates, 'course'>('course');
 	const question = useReduxSelector<QuestionPageStates, 'question'>('question');
 
 	const [selectedTab, setSelectedTab] = useState(QuestionPageTabs.Readme);
+	const [plainTagToRemove, setPlainTagToRemove] = useState<Nullable<string>>(null);
+	const [isEditingTreeTags, setIsEditingTreeTags] = useState(false);
+	const [treeTagToRemove, setTreeTagToRemove] = useState<Nullable<string>>(null);
 
-	const handleResizeIFrame = (event: SyntheticEvent<HTMLIFrameElement>) => {
-		const iframe = event.currentTarget;
-		iframe.style.height = iframe.contentDocument!.body.scrollHeight + 'px';
+	const selectedTreeTags = useRef<ITreeTagNode[]>(question.treeTags);
+
+	const handleDeletePlainTag = () => {
+		if (!plainTagToRemove) return;
+		const newPlainTags = question.plainTags.filter((plainTag) => plainTag !== plainTagToRemove);
+		dispatch(editQuestion({ plainTags: newPlainTags }));
+	};
+
+	const handleDeleteTreeTag = () => {
+		if (!treeTagToRemove) return;
+		const newTreeTagIds = question.treeTags.flatMap((treeTag) =>
+			treeTag.id === treeTagToRemove ? [] : treeTag.id
+		);
+		dispatch(editQuestion({ treeTags: newTreeTagIds }));
+	};
+
+	const beginSelectTreeTags = () => {
+		selectedTreeTags.current = question.treeTags;
+		setIsEditingTreeTags(true);
+	};
+
+	const discardSelectedTreeTags = () => {
+		setIsEditingTreeTags(false);
+		selectedTreeTags.current = question.treeTags;
+	};
+
+	const saveSelectedTreeTags = async () => {
+		if (!isEditingTreeTags) return;
+		const newSelectedTreeTags = selectedTreeTags.current.map((treeTag) => treeTag.id);
+		try {
+			await dispatch(editQuestion({ treeTags: newSelectedTreeTags }));
+			setIsEditingTreeTags(false);
+		} catch (error) {
+			console.error('Failed to save selected tree tags:', error);
+			alert(`Unable to save selected tree tags: ${(error as Error).message}`);
+		}
+	};
+
+	const getTreeTagOptions = () => {
+		if (!course.tagTree) {
+			return [];
+		}
+		const options: ITreeTagNode[] = [];
+		const nodeQueue = [course.tagTree];
+		for (let index = 0; index < nodeQueue.length; index++) {
+			const node = nodeQueue[index];
+			options.push(node.node);
+			nodeQueue.push(...node.children);
+		}
+		return options;
 	};
 
 	return (
@@ -45,15 +119,99 @@ export default function QuestionPage() {
 				<Typography color="neutral">{question.title}</Typography>
 			</Breadcrumbs>
 
-			<div className="flex h-full flex-col gap-3 px-10 py-5">
+			<div className="flex h-[94vh] flex-col gap-3 px-10 py-5">
 				<Typography level="h2">{question.title}</Typography>
-				{question.plainTags.length > 0 && (
-					<div className="mb-1 flex flex-wrap gap-2">
-						{question.plainTags.map((tag) => (
-							<Chip key={tag}>{tag}</Chip>
-						))}
+				<div className="flex justify-between gap-3">
+					<div className="flex gap-3">
+						<StyleIcon fontSize="small" className="text-gray-400" />
+						{question.plainTags.length > 0 ? (
+							<div className="mb-1 flex flex-wrap gap-2">
+								{question.plainTags.map((plainTag) => (
+									<Chip
+										key={plainTag}
+										slotProps={{ root: { className: 'group' } }}
+										endDecorator={
+											<ChipDelete
+												slotProps={{
+													root: {
+														className: 'hidden group-hover:flex group-hover:ml-0.5 transition-all',
+													},
+												}}
+												onDelete={() => setPlainTagToRemove(plainTag)}
+											/>
+										}
+									>
+										{plainTag}
+									</Chip>
+								))}
+							</div>
+						) : (
+							<Typography textColor="text.tertiary">No tags.</Typography>
+						)}
 					</div>
-				)}
+					{/* TODO: Edit plain tags with combo-box */}
+					<Typography level="body-sm" className="cursor-pointer text-end underline">
+						Edit plain tags
+					</Typography>
+				</div>
+				<div className="flex justify-between gap-3">
+					<div className="flex w-full gap-3">
+						<AccountTreeIcon fontSize="small" className="text-gray-400" />
+						{isEditingTreeTags ? (
+							<Autocomplete
+								multiple
+								placeholder="Tree Tags"
+								options={getTreeTagOptions()}
+								getOptionLabel={(node) => node.name}
+								defaultValue={question.treeTags}
+								isOptionEqualToValue={(lhs, rhs) => lhs.id === rhs.id}
+								onChange={(_event, treeTags) => (selectedTreeTags.current = treeTags)}
+								className="w-full"
+							/>
+						) : question.treeTags.length > 0 ? (
+							<div className="mb-1 flex flex-wrap gap-2">
+								{question.treeTags.map((treeTag) => (
+									<Chip
+										key={treeTag.id}
+										slotProps={{ root: { className: 'group' } }}
+										endDecorator={
+											<ChipDelete
+												slotProps={{
+													root: {
+														className: 'hidden group-hover:flex group-hover:ml-0.5 transition-all',
+													},
+												}}
+												onDelete={() => setTreeTagToRemove(treeTag.id)}
+											/>
+										}
+									>
+										{treeTag.name}
+									</Chip>
+								))}
+							</div>
+						) : (
+							<Typography textColor="text.tertiary">No tree tags.</Typography>
+						)}
+					</div>
+					{isEditingTreeTags ? (
+						<div className="flex">
+							<IconButton onClick={discardSelectedTreeTags}>
+								<ClearIcon />
+							</IconButton>
+							<IconButton onClick={saveSelectedTreeTags}>
+								<CheckIcon />
+							</IconButton>
+						</div>
+					) : (
+						<Typography
+							level="body-sm"
+							className="cursor-pointer text-end whitespace-nowrap underline"
+							onClick={() => setIsEditingTreeTags(true)}
+						>
+							Edit tree tags
+						</Typography>
+					)}
+				</div>
 
 				<Tabs
 					value={selectedTab}
@@ -94,16 +252,27 @@ export default function QuestionPage() {
 					</TabPanel>
 
 					<TabPanel value={QuestionPageTabs.PLPreview} className="h-full p-0">
-						<iframe
-							className="size-full border-0"
-							src={`/pl/question/${question.metadata.qid}`}
-							onLoad={handleResizeIFrame}
-						/>
+						<iframe className="size-full border-0" src={`/pl/question/${question.metadata.qid}`} />
 					</TabPanel>
 					<TabPanel value={QuestionPageTabs.PLFileEditor}>
 						<PLFileEditor />
 					</TabPanel>
 				</Tabs>
+
+				<ConfirmModal
+					title="Plain Tag Deletion"
+					message={`Are you sure you want to delete the plain tag "${plainTagToRemove}"? This cannot be undone.`}
+					open={!!plainTagToRemove}
+					dismiss={() => setPlainTagToRemove(null)}
+					action={handleDeletePlainTag}
+				/>
+				<ConfirmModal
+					title="Tree Tag Deletion"
+					message={`Are you sure you want to delete the tree tag "${treeTagToRemove}"? This cannot be undone.`}
+					open={!!treeTagToRemove}
+					dismiss={() => setTreeTagToRemove(null)}
+					action={handleDeleteTreeTag}
+				/>
 			</div>
 		</div>
 	);

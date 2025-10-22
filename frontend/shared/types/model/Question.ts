@@ -17,10 +17,10 @@ export interface IQuestion {
 
 export type IQuestionId = IQuestion['id'];
 
-export type EditableQuestion = Pick<
+export type QuestionEditPayload = Pick<
 	IQuestion,
 	'title' | 'description' | 'contentType' | 'content' | 'plainTags'
->;
+> & { treeTags: string[] };
 
 export type Questions = IQuestion[];
 
