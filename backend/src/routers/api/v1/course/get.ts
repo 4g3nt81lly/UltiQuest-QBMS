@@ -6,42 +6,49 @@ import { InvalidRequestError } from '~/errors/rest';
 import type { ICourse } from '~/schemas/course/Course';
 import Course from '~/schemas/course/Course';
 import type { ICourseTagTreeNode } from '~/schemas/course/CourseTagTree';
-import getCourseQuerySchema from '~/schemas/course/get-course-query.schema.json';
+import type { GetCoursePayload } from '~/schemas/course/get-course.schema';
+import getCoursePayloadSchema from '~/schemas/course/get-course.schema';
 import type { AuthUserInfo } from '~/types/auth';
 import type { RouterRequestHandler } from '~/types/rest';
 import type { Optional } from '~/types/utility';
-
-export type GetCourseQuery = {
-	users?: string;
-	questions?: string;
-	tree?: string;
-};
 
 const handleGetCourse: RouterRequestHandler<
 	ICourse,
 	{ courseId: string },
 	{},
-	GetCourseQuery
+	{ query: string }
 > = async (request, response) => {
-	const { courseId } = request.params;
-	const { id: userId }: AuthUserInfo = response.locals.user;
-
-	// TODO: Add support for more sophisticated queries
-	const { valid: validQuery } = validate(request.query, getCourseQuerySchema);
-	if (!validQuery) {
-		throw new InvalidRequestError('Invalid query parameters.');
+	const { query } = request.query;
+	if (typeof query !== 'string') {
+		throw new InvalidRequestError('Invalid query parameter.');
 	}
-	const { tree: fetchTagTree, ...populate } = request.query;
+	let queryObject: GetCoursePayload;
+	try {
+		queryObject = JSON.parse(query);
+	} catch {
+		throw new InvalidRequestError('Invalid query format.');
+	}
+	const { valid: validPayload } = validate(queryObject, getCoursePayloadSchema);
+	if (!validPayload) {
+		throw new InvalidRequestError('Invalid query payload.');
+	}
 
-	const { users: fetchUsers, questions: fetchQuestions } = populate;
+	const {
+		users: fetchUsers,
+		questions: fetchQuestions,
+		tagTree: fetchTagTree,
+	} = queryObject;
+
 	const populateKeys: string[] = [];
-	if (typeof fetchUsers === 'string') {
+	if (fetchUsers) {
 		populateKeys.push('users');
 	}
-	if (typeof fetchQuestions === 'string') {
+	if (fetchQuestions) {
 		populateKeys.push('questions');
 	}
 
+	const { courseId } = request.params;
+	const { id: userId }: AuthUserInfo = response.locals.user;
 	let course;
 	try {
 		// prettier-ignore
@@ -58,7 +65,7 @@ const handleGetCourse: RouterRequestHandler<
 	}
 
 	let tagTree: Optional<ICourseTagTreeNode>;
-	if (typeof fetchTagTree === 'string') {
+	if (fetchTagTree) {
 		tagTree = await course.getTagTree();
 	}
 

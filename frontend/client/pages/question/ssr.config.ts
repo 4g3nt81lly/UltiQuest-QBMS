@@ -13,11 +13,14 @@ export default {
 		let state: QuestionPageStates;
 		try {
 			state = {
-				course: await server
-					.backendAPI(request)
-					.get(`/course/${courseId}?tree`, {
-						expectedStatusCodes: [StatusCodes.OK],
-					}),
+				course: await server.backendAPI(request).get(`/course/${courseId}`, {
+					serializedQuery: {
+						query: {
+							tagTree: true,
+						},
+					},
+					expectedStatusCodes: [StatusCodes.OK],
+				}),
 				question: await server
 					.backendAPI(request)
 					.get(`/question/${questionId}`, {

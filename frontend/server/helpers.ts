@@ -35,7 +35,7 @@ export function redirectToLoginIfUnauthorized(
 	return false;
 }
 
-export function getCourseDefaultLayout(request: Request) {
+export function getCoursePagesDefaultLayout(request: Request) {
 	const fallbackLayout: [number, number] = [20, 80];
 	const defaultLayoutCookie = request.cookies['course-page:resizable-layout'];
 	let defaultLayout: [number, number];

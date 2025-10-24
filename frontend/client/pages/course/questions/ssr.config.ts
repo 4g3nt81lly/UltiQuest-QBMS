@@ -1,6 +1,6 @@
 import {
 	assertAPIResponseError,
-	getCourseDefaultLayout,
+	getCoursePagesDefaultLayout,
 	redirectToLoginIfUnauthorized,
 } from '@server/helpers';
 import type { PageRenderConfig } from '@server/types';
@@ -16,7 +16,13 @@ export default {
 		try {
 			course = await server
 				.backendAPI(request)
-				.get<ICourse>(`/course/${courseId}?questions&tree`, {
+				.get<ICourse>(`/course/${courseId}`, {
+					serializedQuery: {
+						query: {
+							questions: {},
+							tagTree: true,
+						},
+					},
 					expectedStatusCodes: [StatusCodes.OK],
 				});
 		} catch (error: any) {
@@ -32,7 +38,7 @@ export default {
 
 		const { body, preloadScript } = renderer.renderCourseQuestionsPage({
 			course,
-			defaultLayout: getCourseDefaultLayout(request),
+			defaultLayout: getCoursePagesDefaultLayout(request),
 		});
 		processor!.populatePreset({
 			title: `Questions - ${course.name}`,

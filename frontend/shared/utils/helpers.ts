@@ -37,3 +37,7 @@ export function debugLog(message?: any, ...args: any[]) {
 export function isPresent<T>(data: T | null | undefined): data is T {
 	return data !== undefined && data !== null;
 }
+
+export function isPlainObject(object: any) {
+	return object?.constructor === Object;
+}

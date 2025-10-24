@@ -16,7 +16,7 @@ import type {
 	APIRequestOptions,
 	HttpMethods,
 } from '../types/api';
-import { isPresent } from './helpers';
+import { isPlainObject, isPresent } from './helpers';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -39,6 +39,16 @@ export class APIController {
 			},
 			...(options.requestConfig ?? {}),
 		};
+
+		if (isPresent(options.params) && isPlainObject(options.params)) {
+			config.params = options.params;
+		}
+		const serializedParams: Record<string, string> = {};
+		for (const [key, value] of Object.entries(options.serializedQuery ?? {})) {
+			serializedParams[key] = JSON.stringify(value);
+		}
+		config.params = { ...config.params, ...serializedParams };
+
 		if (isPresent(options.data)) {
 			config.data = options.data;
 		}
@@ -124,7 +134,11 @@ class APIControllerInstance {
 		url: string,
 		options: APIRequestOptions = {}
 	): Promise<T> {
-		return this.invoke('get', url, this.getRequestConfig(options));
+		try {
+			return this.invoke('get', url, this.getRequestConfig(options));
+		} catch (error) {
+			throw new APIRequestError((error as Error).message);
+		}
 	}
 
 	public async post<T, D>(
@@ -132,7 +146,11 @@ class APIControllerInstance {
 		data?: D,
 		options: APIRequestOptions = {}
 	): Promise<T> {
-		return this.invoke('post', url, data, this.getRequestConfig(options));
+		try {
+			return this.invoke('post', url, data, this.getRequestConfig(options));
+		} catch (error) {
+			throw new APIRequestError((error as Error).message);
+		}
 	}
 
 	public async put<T, D>(
@@ -140,7 +158,11 @@ class APIControllerInstance {
 		data?: D,
 		options: APIRequestOptions = {}
 	): Promise<T> {
-		return this.invoke('put', url, data, this.getRequestConfig(options));
+		try {
+			return this.invoke('put', url, data, this.getRequestConfig(options));
+		} catch (error) {
+			throw new APIRequestError((error as Error).message);
+		}
 	}
 
 	public async patch<T, D>(
@@ -148,14 +170,22 @@ class APIControllerInstance {
 		data?: D,
 		options: APIRequestOptions = {}
 	): Promise<T> {
-		return this.invoke('patch', url, data, this.getRequestConfig(options));
+		try {
+			return this.invoke('patch', url, data, this.getRequestConfig(options));
+		} catch (error) {
+			throw new APIRequestError((error as Error).message);
+		}
 	}
 
 	public async delete<T, D>(
 		url: string,
 		options: APIRequestOptions = {}
 	): Promise<T> {
-		return this.invoke('delete', url, this.getRequestConfig(options));
+		try {
+			return this.invoke('delete', url, this.getRequestConfig(options));
+		} catch (error) {
+			throw new APIRequestError((error as Error).message);
+		}
 	}
 }
 

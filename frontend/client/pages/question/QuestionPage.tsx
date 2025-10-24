@@ -166,6 +166,7 @@ export default function QuestionPage() {
 								defaultValue={question.treeTags}
 								isOptionEqualToValue={(lhs, rhs) => lhs.id === rhs.id}
 								onChange={(_event, treeTags) => (selectedTreeTags.current = treeTags)}
+								disableCloseOnSelect
 								className="w-full"
 							/>
 						) : question.treeTags.length > 0 ? (
@@ -206,7 +207,7 @@ export default function QuestionPage() {
 						<Typography
 							level="body-sm"
 							className="cursor-pointer text-end whitespace-nowrap underline"
-							onClick={() => setIsEditingTreeTags(true)}
+							onClick={beginSelectTreeTags}
 						>
 							Edit tree tags
 						</Typography>

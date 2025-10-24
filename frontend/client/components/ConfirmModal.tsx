@@ -21,11 +21,12 @@ export default function ConfirmModal(props: ConfirmModalProps) {
 			className="flex items-center justify-center"
 			open={open}
 			onClose={(_event, reason) => closeModal(false, reason === 'closeClick')}
+			slotProps={{ backdrop: { sx: { backdropFilter: 'none' } } }}
 		>
-			<div className="relative flex h-fit max-w-[320px] flex-col gap-3 rounded-2xl bg-white px-7 pt-5 pb-7">
+			<div className="relative flex h-fit max-w-[320px] flex-col gap-3 rounded-2xl bg-white px-7 pt-5 pb-5">
 				<ModalClose variant="plain" className="mt-2 mr-2" />
 				<div className="flex flex-col gap-2">
-					<Typography level="h3">{title}</Typography>
+					<Typography level="h4">{title}</Typography>
 					<Typography textColor="text.tertiary" lineHeight={1.3}>
 						{message}
 					</Typography>
