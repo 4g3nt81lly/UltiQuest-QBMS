@@ -8,6 +8,7 @@ import handleGetCourse from './get';
 import handleImportQuestions from './import';
 import handleDeleteQuestions from './questions/delete';
 import handleGetQuestions from './questions/get';
+import handleGetTags from './tags/get';
 
 export default {
 	path: '/course',
@@ -46,6 +47,12 @@ export default {
 			method: 'delete',
 			middleware: [verifyCourse],
 			handler: handleDeleteQuestions,
+		},
+		{
+			path: '/:courseId/tags',
+			method: 'get',
+			middleware: [verifyCourse],
+			handler: handleGetTags,
 		},
 		{
 			path: '/:courseId',

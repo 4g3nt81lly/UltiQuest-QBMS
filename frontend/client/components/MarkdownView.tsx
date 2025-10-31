@@ -90,7 +90,6 @@ export default function MarkdownView(props: MarkdownEditorProps) {
 					markdown={contentRef.current}
 					readOnly={true}
 					plugins={plugins}
-					className="h-full"
 					contentEditableClassName="mdx-view p-0!"
 				/>
 			) : (
@@ -100,7 +99,6 @@ export default function MarkdownView(props: MarkdownEditorProps) {
 					onChange={(newContent) => (contentRef.current = newContent)}
 					autoFocus={true}
 					plugins={plugins}
-					className="h-full"
 					contentEditableClassName="mdx-view"
 				/>
 			)}

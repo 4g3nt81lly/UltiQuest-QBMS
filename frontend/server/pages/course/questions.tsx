@@ -1,7 +1,7 @@
 import ReduxPreloadScript from '@client/components/ReduxPreloadScript';
 import ServerComponent from '@client/components/ServerComponent';
 import CourseQuestionsPage from '@client/pages/course/questions/CourseQuestionsPage';
-import coursePageSliceReducers from '@client/stores/course/questions/slice-reducers';
+import courseQuestionsPageSliceReducers from '@client/stores/course/questions/slice-reducers';
 import type { CourseQuestionsPageStates } from '@client/stores/course/questions/store';
 import { configureStore } from '@reduxjs/toolkit';
 import type { PageRenderResult } from '@server/types';
@@ -12,7 +12,7 @@ export default function renderCourseQuestionsPage(
 	state: CourseQuestionsPageStates
 ): PageRenderResult {
 	const store = configureStore<CourseQuestionsPageStates>({
-		reducer: coursePageSliceReducers,
+		reducer: courseQuestionsPageSliceReducers,
 		preloadedState: state,
 	});
 	return {

@@ -1,5 +1,5 @@
-import defaultLayout from '../course-default-layout.slice';
-import course from './course-summary.slice';
+import defaultLayout from '../defaultLayout.slice';
+import course from './course.slice';
 
 const sliceReducers = {
 	course,

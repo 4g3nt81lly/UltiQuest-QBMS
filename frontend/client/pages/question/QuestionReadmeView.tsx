@@ -36,16 +36,18 @@ export default function QuestionReadmeView({ question }: QuestionReadmeViewProps
 				})
 			);
 			setEditingReadme(false);
-		} catch {
+		} catch (error) {
 			// TODO: Set error message
+			console.error('Failed to edit description:', error);
+			alert('Unable to edit description, please try again later.');
 		}
 	};
 
 	return (
-		<div className="flex h-[70vh] flex-col overflow-y-scroll border-2">
+		<div className="flex h-full flex-col">
 			<MarkdownView contentRef={readmeEditorContentRef} readOnly={!isEditingReadme} />
 			{isEditingReadme ? (
-				<div className="absolute bottom-5 flex w-full justify-between">
+				<div className="absolute inset-x-3 bottom-5 flex justify-between">
 					<Button
 						variant="soft"
 						color="neutral"
@@ -58,7 +60,7 @@ export default function QuestionReadmeView({ question }: QuestionReadmeViewProps
 					</Button>
 				</div>
 			) : (
-				<div className="absolute right-5 bottom-5 flex justify-end">
+				<div className="absolute right-5 bottom-3 flex justify-end">
 					<IconButton variant="solid" size="lg" onClick={() => setEditingReadme(true)}>
 						<EditIcon />
 					</IconButton>

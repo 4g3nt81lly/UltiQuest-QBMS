@@ -2,13 +2,13 @@ import type { ReactSetter } from '@client/types';
 import { KeyboardArrowLeft, KeyboardArrowRight } from '@mui/icons-material';
 import { Checkbox, Chip, IconButton, Link, Option, Select, Table, Typography } from '@mui/joy';
 import {
-	questionSourceTypeNames,
+	questionSourceTypeDisplayName,
 	type IQuestion,
+	type IQuestionId,
 	type Questions,
 } from '@shared/types/model/Question';
 import type { Optional } from '@shared/types/utility';
 import { useState, type ReactNode } from 'react';
-import type { CourseQuestionSelection } from './CourseQuestions';
 
 export type QuestionTableColumn =
 	| 'title'
@@ -42,7 +42,7 @@ const questionTableRowComponents: Partial<
 			</Typography>
 		);
 	},
-	source: (question) => questionSourceTypeNames[question.source],
+	source: (question) => questionSourceTypeDisplayName.get(question.source)!,
 	plainTags: (question) => (
 		<div className="flex flex-wrap gap-2 py-1">
 			{question.plainTags.map((tag, index) => (
@@ -54,6 +54,11 @@ const questionTableRowComponents: Partial<
 	),
 	createdAt: (question) => new Date(question.createdAt).toLocaleDateString(),
 	updatedAt: (question) => new Date(question.updatedAt).toLocaleDateString(),
+};
+
+export type CourseQuestionSelection = {
+	selectedCount: number;
+	selectedQuestions: Record<IQuestionId, IQuestion>;
 };
 
 export type QuestionTableProps = {

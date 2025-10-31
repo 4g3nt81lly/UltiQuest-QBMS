@@ -1,4 +1,4 @@
-import { model, Schema, Types, type Model } from 'mongoose';
+import { model, Schema, Types, type Document, type Model } from 'mongoose';
 import Constants from '~/shared/Constants';
 import type { Optional } from '~/types/utility';
 import type {
@@ -23,6 +23,16 @@ export interface ICourse extends ITimestamped {
 	tagTree?: ICourseTagTreeNode;
 	questions?: IQuestion[];
 }
+
+export type ICourseDocument = Document<
+	unknown,
+	{},
+	ICourseSchema,
+	ICourseSchemaVirtuals
+> &
+	ICourseSchema &
+	ICourseSchemaVirtuals &
+	ICourseSchemaMethods;
 
 export interface ICourseSchema extends ITimestampedSchema {
 	readonly _id: Types.ObjectId;

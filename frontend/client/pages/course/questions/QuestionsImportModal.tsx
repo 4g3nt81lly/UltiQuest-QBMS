@@ -17,7 +17,7 @@ import {
 	ModalClose,
 	Typography,
 } from '@mui/joy';
-import { QuestionSourceType, questionSourceTypeNames } from '@shared/types/model/Question';
+import { QuestionSourceType, questionSourceTypeDisplayName } from '@shared/types/model/Question';
 import type { Nullable } from '@shared/types/utility';
 import apiController from '@shared/utils/APIController';
 import { StatusCodes } from 'http-status-codes';
@@ -162,28 +162,30 @@ export default function QuestionsImportModal({ courseId }: QuestionImportModalPr
 						placement="bottom-end"
 						className="z-[2000]"
 					>
-						{Object.entries(questionSourceTypeNames).map(([sourceTypeKey, sourceTypeName]) => {
-							const sourceType = Number(sourceTypeKey) as QuestionSourceType;
-							const selected = selectedSourceType === sourceType;
-							return (
-								<MenuItem
-									key={sourceTypeName}
-									selected={selectedSourceType === sourceType}
-									onClick={() => {
-										setSelectedSourceType(sourceType);
-										setSourceTypeMenuOpen(false);
-									}}
-									className="gap-0"
-								>
-									{selected && (
-										<ListItemDecorator>
-											<Check />
-										</ListItemDecorator>
-									)}
-									{sourceTypeName}
-								</MenuItem>
-							);
-						})}
+						{Object.entries(questionSourceTypeDisplayName).map(
+							([sourceTypeKey, sourceTypeName]) => {
+								const sourceType = Number(sourceTypeKey) as QuestionSourceType;
+								const selected = selectedSourceType === sourceType;
+								return (
+									<MenuItem
+										key={sourceTypeName}
+										selected={selectedSourceType === sourceType}
+										onClick={() => {
+											setSelectedSourceType(sourceType);
+											setSourceTypeMenuOpen(false);
+										}}
+										className="gap-0"
+									>
+										{selected && (
+											<ListItemDecorator>
+												<Check />
+											</ListItemDecorator>
+										)}
+										{sourceType}
+									</MenuItem>
+								);
+							}
+						)}
 					</Menu>
 				</div>
 			</Modal>

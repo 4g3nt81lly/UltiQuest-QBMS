@@ -48,6 +48,8 @@ export class APIController {
 			serializedParams[key] = JSON.stringify(value);
 		}
 		config.params = { ...config.params, ...serializedParams };
+		// FIXME: This is a temporary fix for stringifying array query parameters
+		config.paramsSerializer = { ...config.paramsSerializer, indexes: null };
 
 		if (isPresent(options.data)) {
 			config.data = options.data;

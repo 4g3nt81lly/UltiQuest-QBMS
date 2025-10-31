@@ -29,15 +29,14 @@ import PLFileEditor from './PLFileEditor';
 import QuestionContentEditor from './QuestionContentEditor';
 import QuestionReadmeView from './QuestionReadmeView';
 import QuestionSettings from './QuestionSettings';
-import QuestionTagTreeEditor from './QuestionTagTreeEditor';
 
 export enum QuestionPageTabs {
 	Readme = 'README',
-	ContentEditor = 'Content',
+	ContentEditor = 'Description for AI',
 	TreeTagEditor = 'Tree Tag Editor',
 	Settings = 'Settings',
-	PLPreview = 'PrairieLearn Preview',
-	PLFileEditor = 'Edit question.html',
+	PLPreview = 'PL Preview',
+	PLFileEditor = 'PL question.html',
 }
 
 // TODO: Move plain/tree tag editing to their own components
@@ -105,7 +104,7 @@ export default function QuestionPage() {
 	};
 
 	return (
-		<div className="flex flex-col">
+		<div className="flex h-screen flex-col">
 			<Breadcrumbs
 				separator={<ChevronRightIcon color="disabled" />}
 				className="sticky top-0 z-10000 gap-1 bg-white"
@@ -119,7 +118,7 @@ export default function QuestionPage() {
 				<Typography color="neutral">{question.title}</Typography>
 			</Breadcrumbs>
 
-			<div className="flex h-[94vh] flex-col gap-3 px-10 py-5">
+			<div className="flex max-h-[calc(100%-theme(space.20)-theme(space.2))] grow flex-col gap-3 px-10 py-5">
 				<Typography level="h2">{question.title}</Typography>
 				<div className="flex justify-between gap-3">
 					<div className="flex gap-3">
@@ -151,7 +150,7 @@ export default function QuestionPage() {
 					</div>
 					{/* TODO: Edit plain tags with combo-box */}
 					<Typography level="body-sm" className="cursor-pointer text-end underline">
-						Edit plain tags
+						Edit PL tags
 					</Typography>
 				</div>
 				<div className="flex justify-between gap-3">
@@ -217,13 +216,13 @@ export default function QuestionPage() {
 				<Tabs
 					value={selectedTab}
 					onChange={(_event, value) => setSelectedTab(value as QuestionPageTabs)}
-					className="h-full bg-white"
+					className="max-h-[80%] grow bg-white"
 				>
 					<TabList>
 						{[
 							QuestionPageTabs.Readme,
 							QuestionPageTabs.ContentEditor,
-							QuestionPageTabs.TreeTagEditor,
+							// QuestionPageTabs.TreeTagEditor,
 							QuestionPageTabs.Settings,
 						].map((tabLabel) => (
 							<Tab key={tabLabel} value={tabLabel}>
@@ -239,15 +238,18 @@ export default function QuestionPage() {
 								)
 							)}
 					</TabList>
-					<TabPanel value={QuestionPageTabs.Readme} className="p-0">
+					<TabPanel value={QuestionPageTabs.Readme} className="overflow-y-auto p-0">
 						<QuestionReadmeView question={question} />
 					</TabPanel>
-					<TabPanel value={QuestionPageTabs.ContentEditor} className="p-0">
+					<TabPanel
+						value={QuestionPageTabs.ContentEditor}
+						className="max-h-full overflow-y-auto p-0"
+					>
 						<QuestionContentEditor question={question} />
 					</TabPanel>
-					<TabPanel value={QuestionPageTabs.TreeTagEditor} className="px-0">
+					{/* <TabPanel value={QuestionPageTabs.TreeTagEditor} className="px-0">
 						<QuestionTagTreeEditor question={question} />
-					</TabPanel>
+					</TabPanel> */}
 					<TabPanel value={QuestionPageTabs.Settings}>
 						<QuestionSettings />
 					</TabPanel>

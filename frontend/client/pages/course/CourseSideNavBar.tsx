@@ -1,5 +1,6 @@
 import ConfirmModal from '@client/components/ConfirmModal';
 import { deleteTreeTag, type CoursePagesDispatch } from '@client/stores/course/course.actions';
+import { useCoursePageNavigate } from '@client/stores/course/hooks';
 import AddIcon from '@mui/icons-material/Add';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -41,6 +42,7 @@ import type { ICourseTagTreeNode } from '@shared/types/model/TreeTag';
 import type { Nullable } from '@shared/types/utility';
 import { forwardRef, useState, type HTMLAttributes } from 'react';
 import { useDispatch } from 'react-redux';
+import { getBasicSearchParamString, makeSearchQueryOption } from './CourseQuestionsBasicSearchInput';
 import TreeTagEditorModal, { type TreeTagEditorModalProps } from './TreeTagEditorModal';
 
 export enum CourseSideNavBarTabs {
@@ -51,7 +53,7 @@ export enum CourseSideNavBarTabs {
 
 export type CourseSideNavBarProps = {
 	selectedTab: Nullable<CourseSideNavBarTabs>;
-	selectedTreeTagId?: string;
+	selectedTreeTagId: Nullable<string>;
 	tagTree: ICourse['tagTree'];
 };
 
@@ -190,6 +192,7 @@ const CourseTagTreeNodeItem = forwardRef(function CourseTagTreeNodeItem(
 	props: CourseTagTreeNodeItemProps,
 	ref: React.Ref<HTMLLIElement>
 ) {
+	const navigateToCoursePage = useCoursePageNavigate();
 	// prettier-ignore
 	const {
 		id, itemId, label, disabled, children,
@@ -199,6 +202,7 @@ const CourseTagTreeNodeItem = forwardRef(function CourseTagTreeNodeItem(
 
 	const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
 
+	const tagTreeNode = useTreeItemModel<ICourseTagTreeNode>(itemId)!;
 	const {
 		getContextProviderProps,
 		getRootProps,
@@ -206,9 +210,17 @@ const CourseTagTreeNodeItem = forwardRef(function CourseTagTreeNodeItem(
 		getGroupTransitionProps,
 		getDragAndDropOverlayProps,
 	} = useTreeItem({ id, itemId, children, label, disabled, rootRef: ref });
-
-	const tagTreeNode = useTreeItemModel<ICourseTagTreeNode>(itemId)!;
 	const { interactions, status, publicAPI } = useTreeItemUtils({ itemId, children });
+
+	const navigateToSearchResultsPage = () => {
+		navigateToCoursePage(
+			getBasicSearchParamString('', [
+				makeSearchQueryOption('treeTags', tagTreeNode.node.name, {
+					treeTags: { contains: itemId },
+				}),
+			])
+		);
+	};
 
 	return (
 		<TreeItemProvider {...getContextProviderProps()}>
@@ -221,7 +233,7 @@ const CourseTagTreeNodeItem = forwardRef(function CourseTagTreeNodeItem(
 							</IconButton>
 						)}
 					</TreeItemIconContainer>
-					<TreeItemLabel>{label}</TreeItemLabel>
+					<TreeItemLabel onClick={navigateToSearchResultsPage}>{label}</TreeItemLabel>
 					<Dropdown onOpenChange={(_event, open) => setIsContextMenuOpen(open)}>
 						<MenuButton size="sm" slots={{ root: IconButton }}>
 							<MoreHorizIcon

@@ -42,7 +42,7 @@ export default function QuestionContentEditor({ question }: QuestionContentEdito
 	};
 
 	return (
-		<>
+		<div className="flex h-full flex-col">
 			<MarkdownView
 				contentRef={contentEditorContentRef}
 				readOnly={!isEditingContent}
@@ -52,29 +52,27 @@ export default function QuestionContentEditor({ question }: QuestionContentEdito
 						: ['source']
 				}
 				initialViewMode="source"
-				endDecorator={
-					isEditingContent ? (
-						<div className="sticky bottom-5 flex justify-between">
-							<Button
-								variant="soft"
-								color="neutral"
-								onClick={() => setConfirmDiscardEditModalOpen(true)}
-							>
-								Cancel
-							</Button>
-							<Button color="success" onClick={saveContent}>
-								Save
-							</Button>
-						</div>
-					) : (
-						<div className="sticky right-5 bottom-5 flex justify-end">
-							<IconButton variant="solid" size="lg" onClick={() => setEditingContent(true)}>
-								<EditIcon />
-							</IconButton>
-						</div>
-					)
-				}
 			/>
+			{isEditingContent ? (
+				<div className="absolute inset-x-3 bottom-5 flex justify-between">
+					<Button
+						variant="soft"
+						color="neutral"
+						onClick={() => setConfirmDiscardEditModalOpen(true)}
+					>
+						Cancel
+					</Button>
+					<Button color="success" onClick={saveContent}>
+						Save
+					</Button>
+				</div>
+			) : (
+				<div className="absolute right-5 bottom-3 z-1000 flex justify-end">
+					<IconButton variant="solid" size="lg" onClick={() => setEditingContent(true)}>
+						<EditIcon />
+					</IconButton>
+				</div>
+			)}
 			<ConfirmModal
 				title="Discard Edit"
 				message="Do you really wish to discard your edits? This cannot be undone."
@@ -82,6 +80,6 @@ export default function QuestionContentEditor({ question }: QuestionContentEdito
 				dismiss={() => setConfirmDiscardEditModalOpen(false)}
 				action={discardContentEdit}
 			/>
-		</>
+		</div>
 	);
 }

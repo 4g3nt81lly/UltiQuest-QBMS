@@ -1,13 +1,13 @@
 import { StatusCodes } from 'http-status-codes';
 import { validate } from 'jsonschema';
-import mongoose, { Types, type ClientSession, type Document } from 'mongoose';
+import mongoose, { Types, type ClientSession } from 'mongoose';
 import { APIError, InternalServerError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
 import {
 	type ICourse,
+	type ICourseDocument,
 	type ICourseSchema,
 	type ICourseSchemaMethods,
-	type ICourseSchemaVirtuals,
 } from '~/schemas/course/Course';
 import type { ICourseTagTreeNodeSchema } from '~/schemas/course/CourseTagTree';
 import type {
@@ -32,13 +32,7 @@ const handleEditCourse: RouterRequestHandler<
 	EditCoursePayload,
 	{},
 	{},
-	{
-		user: AuthUserInfo;
-		course: Document<unknown, {}, ICourseSchema, ICourseSchemaVirtuals> &
-			ICourseSchema &
-			ICourseSchemaVirtuals &
-			ICourseSchemaMethods;
-	}
+	{ user: AuthUserInfo; course: ICourseDocument }
 > = async (request, response) => {
 	// Validate edit payload
 	const { valid } = validate(request.body, editCourseSchema);

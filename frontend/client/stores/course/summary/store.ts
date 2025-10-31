@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import type { ICourse } from '@shared/types/model/Course';
 import { getPreloadedState } from '@shared/utils/helpers';
 import type {
 	CoursePagesSharedStates,
@@ -6,7 +7,9 @@ import type {
 } from '../course.actions';
 import sliceReducers from './slice-reducers';
 
-export interface CourseSummaryPageStates extends CoursePagesSharedStates {}
+export interface CourseSummaryPageStates extends CoursePagesSharedStates {
+	course: ICourse;
+}
 
 const store = configureStore<CourseSummaryPageStates>({
 	reducer: sliceReducers,

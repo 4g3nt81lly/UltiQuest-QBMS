@@ -1,8 +1,9 @@
 import { StatusCodes } from 'http-status-codes';
 import { validate } from 'jsonschema';
-import mongoose from 'mongoose';
+import mongoose, { type PopulateOptions } from 'mongoose';
 import { InternalServerError, NotFoundError } from '~/errors/api';
 import { InvalidRequestError } from '~/errors/rest';
+import { QQueryUtility } from '~/models/query/QQueryUtility';
 import type { ICourse } from '~/schemas/course/Course';
 import Course from '~/schemas/course/Course';
 import type { ICourseTagTreeNode } from '~/schemas/course/CourseTagTree';
@@ -39,12 +40,28 @@ const handleGetCourse: RouterRequestHandler<
 		tagTree: fetchTagTree,
 	} = queryObject;
 
-	const populateKeys: string[] = [];
+	const populateOptions: (PopulateOptions | string)[] = [];
 	if (fetchUsers) {
-		populateKeys.push('users');
+		populateOptions.push('users');
 	}
 	if (fetchQuestions) {
-		populateKeys.push('questions');
+		let questionsQuery;
+		try {
+			questionsQuery = fetchQuestions.query
+				? QQueryUtility.parse(fetchQuestions.query).query
+				: {};
+		} catch (error) {
+			console.error('Failed to parse questions query:', JSON.stringify(fetchQuestions));
+			throw new InternalServerError(
+				'Questions query validation passed but parsing failed.'
+			);
+		}
+		populateOptions.push({
+			path: 'questions',
+			match: questionsQuery,
+			select: fetchQuestions.select,
+			perDocumentLimit: fetchQuestions.limit,
+		});
 	}
 
 	const { courseId } = request.params;
@@ -53,7 +70,7 @@ const handleGetCourse: RouterRequestHandler<
 	try {
 		// prettier-ignore
 		course = await Course.findOne({ _id: courseId, users: userId })
-            .populate(populateKeys);
+            .populate(populateOptions);
 	} catch (error) {
 		if (error instanceof mongoose.Error.CastError) {
 			throw new NotFoundError('Invalid course ID.');

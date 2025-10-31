@@ -1,16 +1,20 @@
+import type { CourseQuestionSelection } from '@client/pages/course/questions/QuestionTable';
 import {
 	createAsyncThunk,
 	type Dispatch,
+	type PayloadAction,
 	type ThunkDispatch,
 	type UnknownAction,
 	type WritableDraft,
 } from '@reduxjs/toolkit';
 import type { ICourse } from '@shared/types/model/Course';
+import type { IQuestion, IQuestionId } from '@shared/types/model/Question';
+import type { Optional } from '@shared/types/utility';
 import apiController from '@shared/utils/APIController';
 import { StatusCodes } from 'http-status-codes';
 
 export interface CoursePagesSharedStates {
-	course: ICourse;
+	course: Pick<ICourse, 'id'>;
 	defaultLayout: [number, number];
 }
 
@@ -25,17 +29,26 @@ export type CoursePagesDispatch = ThunkDispatch<
 > &
 	Dispatch;
 
+export const navigateToCoursePage = createAsyncThunk<
+	void,
+	{ path: string },
+	CoursePagesThunkAPI
+>('course/navigate', ({ path }, { getState }) => {
+	const { course } = getState();
+	window.location.href = `/course/${course.id}/${path}`;
+});
+
 export function setCourseDetails(
-	state: WritableDraft<ICourse>,
-	payload: Pick<ICourse, 'name' | 'description'>
+	state: WritableDraft<Pick<ICourse, 'name' | 'description'>>,
+	{ payload }: PayloadAction<Pick<ICourse, 'name' | 'description'>>
 ) {
 	state.name = payload.name;
 	state.description = payload.description;
 }
 
-export function setCourseState(
-	state: WritableDraft<ICourse>,
-	payload: Pick<ICourse, 'tagTree'>
+export function setCourseTagTree(
+	state: WritableDraft<Pick<ICourse, 'tagTree'>>,
+	{ payload }: PayloadAction<Pick<ICourse, 'tagTree'>>
 ) {
 	state.tagTree = payload.tagTree;
 }
@@ -74,10 +87,7 @@ export const insertTreeTag = createAsyncThunk<
 
 export const deleteTreeTag = createAsyncThunk<
 	ICourse,
-	{
-		id: string;
-		recursive: boolean;
-	},
+	{ id: string; recursive: boolean },
 	CoursePagesThunkAPI
 >('course/delete-tag', async ({ id, recursive }, { getState }) => {
 	const { course } = getState();
@@ -109,5 +119,48 @@ export const updateTreeTag = createAsyncThunk<
 			},
 		},
 		{ expectedStatusCodes: [StatusCodes.OK] }
+	);
+});
+
+export function deleteCourseQuestions(
+	questions: WritableDraft<IQuestion>[],
+	deletedQuestions: IQuestionId[]
+) {
+	for (const deletedQuestionId of deletedQuestions) {
+		const index = questions.findIndex(
+			(question) => question.id === deletedQuestionId
+		);
+		if (index > -1) {
+			questions.splice(index, 1);
+		}
+	}
+}
+
+export const deleteQuestions = createAsyncThunk<
+	void,
+	Pick<CourseQuestionSelection, 'selectedQuestions'>,
+	CoursePagesThunkAPI
+>('course/delete-questions', async ({ selectedQuestions }, { getState }) => {
+	const { course } = getState();
+	// Use Axios' params but backend needs to be modified to properly parse query
+	return apiController.default
+		.delete(`/course/${course.id}/questions`, {
+			params: {
+				id: Object.keys(selectedQuestions),
+			},
+			expectedStatusCodes: [StatusCodes.OK],
+		})
+		.then<void>();
+});
+
+export const getTags = createAsyncThunk<
+	Pick<IQuestion, 'plainTags' | 'treeTags'>,
+	Optional<Partial<{ contains: string | string[] }>>,
+	CoursePagesThunkAPI
+>('course/get-tags', async (params, { getState }) => {
+	const { course } = getState();
+	return apiController.default.get<Pick<IQuestion, 'plainTags' | 'treeTags'>>(
+		`/course/${course.id}/tags`,
+		{ params, expectedStatusCodes: [StatusCodes.OK] }
 	);
 });

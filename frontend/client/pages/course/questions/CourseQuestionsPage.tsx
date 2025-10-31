@@ -32,6 +32,7 @@ export default function CourseQuestionsPage() {
 				course={course}
 				defaultLayout={defaultLayout}
 				selectedTab={CourseSideNavBarTabs.Questions}
+				selectedTreeTagId={null}
 			>
 				<CourseQuestions course={course} />
 			</CourseResizableLayout>

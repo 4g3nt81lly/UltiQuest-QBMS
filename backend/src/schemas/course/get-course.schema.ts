@@ -1,36 +1,48 @@
+import { questionEnumFields } from '~/models/query/QQEnumClause';
+import { questionStringArrayFields } from '~/models/query/QQStringArrayClause';
+import { questionStringFields } from '~/models/query/QQStringClause';
+
 export interface GetCoursePayload {
 	users?: boolean;
 	questions?: Partial<{
-		query: QuestionQueryAnyClausePayload;
-		select: (typeof selectableQuestionFields)[number][];
+		query: QuestionQueryAnyPayload;
+		select: QuestionSelectableField[];
 		limit: number;
 	}>;
 	tagTree?: boolean;
 }
 
-export type QuestionQueryAnyClausePayload =
-	| QuestionQueryNotExpressionPayload
-	| QuestionQueryOrExpressionPayload
-	| QuestionQueryAndExpressionPayload
+export type QuestionQueryAnyPayload =
+	| QuestionQueryExpressionPayload
 	| QuestionQueryClausePayload;
 
-export type QuestionQueryClausePayload =
-	| QuestionQueryStringClausePayload
-	| QuestionQueryEnumClausePayload
-	| QuestionQueryArrayClausePayload<string>
-	| QuestionQueryTreeTagClausePayload;
+export type QuestionQueryExpressionPayload =
+	| QuestionQueryNotExpressionPayload
+	| QuestionQueryOrExpressionPayload
+	| QuestionQueryAndExpressionPayload;
 
 export type QuestionQueryNotExpressionPayload = {
-	not: QuestionQueryAnyClausePayload;
+	not: QuestionQueryAnyPayload;
 };
 
 export type QuestionQueryOrExpressionPayload = {
-	or: QuestionQueryAnyClausePayload[];
+	or: QuestionQueryAnyPayload[];
 };
 
 export type QuestionQueryAndExpressionPayload = {
-	and: QuestionQueryAnyClausePayload[];
+	and: QuestionQueryAnyPayload[];
 };
+
+export type QuestionSelectableField = (typeof selectableQuestionFields)[number];
+
+export type QuestionQueryClausePayload =
+	| { title: QuestionQueryStringClausePayload }
+	| { description: QuestionQueryStringClausePayload }
+	| { contentType: QuestionQueryEnumClausePayload }
+	| { content: QuestionQueryStringClausePayload }
+	| { source: QuestionQueryEnumClausePayload }
+	| { plainTags: QuestionQueryArrayClausePayload<string> }
+	| { treeTags: QuestionQueryTreeTagClausePayload };
 
 export type QuestionQueryStringClausePayload =
 	| { equals: string }
@@ -44,15 +56,17 @@ export type QuestionQueryArrayClausePayload<Element> =
 	| { has: Element }
 	| { contains: Element[] };
 
+// TODO: Support this in tree tag clause payload
 export type QuestionQueryTreeTagNodePredicatePayload = {
 	name: QuestionQueryStringClausePayload;
 	description: QuestionQueryStringClausePayload;
 };
 
 export type QuestionQueryTreeTagClausePayload =
-	| { contains: string | string[] | QuestionQueryTreeTagNodePredicatePayload }
+	| { contains: string | string[] }
 	| { ancestorOf: string | string[] }
-	| { descendantOf: string | string[] };
+	| { descendantOf: string | string[] }
+	| { siblingTo: string | string[] };
 
 const selectableQuestionFields = [
 	'title',
@@ -75,10 +89,45 @@ export default {
 				{ $ref: '#/definitions/notClause' },
 				{ $ref: '#/definitions/orClause' },
 				{ $ref: '#/definitions/andClause' },
-				{ $ref: '#/definitions/stringClause' },
-				{ $ref: '#/definitions/enumClause' },
-				{ $ref: '#/definitions/stringArrayClause' },
-				{ $ref: '#/definitions/treeTagsClause' },
+				{
+					type: 'object',
+					patternProperties: {
+						[`^${questionStringFields.join('|')}$`]: {
+							$ref: '#/definitions/stringClause',
+						},
+					},
+					minProperties: 1,
+					maxProperties: 1,
+					additionalProperties: false,
+				},
+				{
+					type: 'object',
+					patternProperties: {
+						[`^${questionEnumFields.join('|')}$`]: { $ref: '#/definitions/enumClause' },
+					},
+					minProperties: 1,
+					maxProperties: 1,
+					additionalProperties: false,
+				},
+				{
+					type: 'object',
+					patternProperties: {
+						[`^${questionStringArrayFields.join('|')}$`]: {
+							$ref: '#/definitions/stringArrayClause',
+						},
+					},
+					minProperties: 1,
+					maxProperties: 1,
+					additionalProperties: false,
+				},
+				{
+					type: 'object',
+					properties: {
+						treeTags: { $ref: '#/definitions/treeTagsClause' },
+					},
+					minProperties: 1,
+					additionalProperties: false,
+				},
 			],
 		},
 		notClause: {
@@ -237,11 +286,7 @@ export default {
 					type: 'object',
 					properties: {
 						contains: {
-							oneOf: [
-								{ type: 'string' },
-								{ type: 'array', items: { type: 'string' } },
-								{ $ref: '#/definitions/treeTagPredicate' },
-							],
+							oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
 						},
 					},
 					minProperties: 1,

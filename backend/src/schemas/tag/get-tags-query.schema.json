@@ -1,0 +1,12 @@
+{
+	"$schema": "https://json-schema.org/draft-07/schema",
+	"$id": "/v1/get-tags-query.schema.json",
+	"description": "Schema for tags fetching query parameters",
+	"type": "object",
+	"properties": {
+		"contains": {
+			"oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+		}
+	},
+	"additionalProperties": false
+}

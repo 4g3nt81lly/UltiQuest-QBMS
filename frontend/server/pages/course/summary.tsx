@@ -1,7 +1,7 @@
 import ReduxPreloadScript from '@client/components/ReduxPreloadScript';
 import ServerComponent from '@client/components/ServerComponent';
 import CourseSummaryPage from '@client/pages/course/summary/CourseSummaryPage';
-import coursePageSliceReducers from '@client/stores/course/summary/slice-reducers';
+import courseSummaryPageSliceReducers from '@client/stores/course/summary/slice-reducers';
 import type { CourseSummaryPageStates } from '@client/stores/course/summary/store';
 import { configureStore } from '@reduxjs/toolkit';
 import type { PageRenderResult } from '@server/types';
@@ -10,7 +10,7 @@ import { Provider } from 'react-redux';
 
 export default function renderCourseSummaryPage(state: CourseSummaryPageStates): PageRenderResult {
 	const store = configureStore<CourseSummaryPageStates>({
-		reducer: coursePageSliceReducers,
+		reducer: courseSummaryPageSliceReducers,
 		preloadedState: state,
 	});
 	return {

@@ -21,7 +21,7 @@ export function sendDataResponse(value: any, response: Response) {
 		return;
 	}
 	let endpointResponse: IRouterEndpointResponse<any> = {
-		message: 'OK.',
+		message: 'OK',
 		data: undefined,
 	};
 	if (isPlainObject(value)) {
